@@ -1,0 +1,24 @@
+{
+    "id": "camera",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Camera",
+    "summary": "Check how you look in the notch before a call",
+    "description": "A live preview of your camera in the notch, like a mirror, for checking your hair and lighting before a call. The camera stays off until you press Start Camera, and turns off when the page closes, the notch closes or your Mac locks. Pick a camera, including your iPhone with Continuity Camera, and choose whether you see yourself mirrored. Ledge runs the camera; the add-on never sees the picture and nothing is recorded.",
+    "author": "Sumit",
+    "capabilities": [
+        "camera"
+    ],
+    "surfaces": [
+        "settings-page",
+        "notch-page"
+    ],
+    "kit": {
+        "minAPI": "0.29.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "Camera",
+    "icon": "Assets/Icon.png",
+    "category": "Capture",
+    "keywords": ["camera", "mirror", "webcam", "preview", "continuity", "call", "facetime"]
+}

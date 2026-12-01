@@ -1,0 +1,8 @@
+# Changelog
+
+## 0.1.0
+
+- A live camera preview on the notch page, off until you press Start Camera.
+- Mirror from the page's header or settings.
+- Pick a camera in settings, or follow the one macOS prefers, including Continuity Camera.
+- The camera turns off when the page or notch closes, or the Mac locks or sleeps. Nothing is recorded.

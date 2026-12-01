@@ -1,0 +1,10 @@
+{
+  "developer": "Sumit",
+  "category": "Capture",
+  "availability": "Free \u00b7 needs a Ledge with LedgeKit 0.29 \u00b7 a camera \u00b7 macOS 14 or later",
+  "description": "Open Camera in the notch and press Start Camera to see yourself, like a mirror, before a call. Mirror flips between how you see yourself and how others on a call see you. Settings picks the camera: Automatic follows the one macOS prefers, including your iPhone with Continuity Camera. The camera stays off until you start it and turns off when the page closes, the notch closes or your Mac locks or sleeps. Ledge runs the camera and asks macOS for access the first time; the add-on never sees the picture and nothing is recorded.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Settings.png"
+  ]
+}
