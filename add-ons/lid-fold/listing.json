@@ -1,0 +1,10 @@
+{
+  "developer": "Sumit",
+  "category": "System",
+  "availability": "Free · needs a Ledge with LedgeKit 0.28 · a MacBook with a lid angle sensor · macOS 14 or later",
+  "description": "Close your MacBook's lid and the screen folds up into its top edge, then unfolds as you open it again. Follow the lid and the fold tracks the hinge, stopping and turning back with your hand; turn that off and it plays on its own at the Duo, Brisk or Quick tempo. Play fold shows it without closing the lid. Ledge reads the lid angle sensor and draws the fold from a picture of the screen it takes with Screen Recording, so allow Ledge there; the add-on never sees the screen. The fold goes the moment the Mac locks, so it never shows over the lock screen. Needs a MacBook with a readable lid angle sensor: the 2019 16-inch MacBook Pro and later, except the M1 MacBook Air and Touch Bar MacBook Pros.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Settings.png"
+  ]
+}
