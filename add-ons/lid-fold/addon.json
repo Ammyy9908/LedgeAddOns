@@ -1,0 +1,23 @@
+{
+    "id": "lid-fold",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Lid Fold",
+    "summary": "Fold the screen away as you close the lid",
+    "description": "As you close your MacBook's lid, the screen folds up into its top edge, and unfolds as you open it again. Follow the lid to have the fold track the hinge, or let it play on its own at the tempo you choose. Ledge reads the lid angle sensor and draws the fold from a picture of the screen it takes with Screen Recording; the add-on never sees the screen. It stays out of the way of the lock screen. Needs a MacBook with a lid angle sensor, from the 2019 16-inch MacBook Pro on, except the M1 MacBook Air and Touch Bar MacBook Pros.",
+    "author": "Sumit",
+    "capabilities": [
+        "lid-fold"
+    ],
+    "surfaces": [
+        "settings-page"
+    ],
+    "kit": {
+        "minAPI": "0.28.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "LidFold",
+    "icon": "Assets/Icon.png",
+    "category": "System",
+    "keywords": ["lid", "fold", "close", "animation", "macbook", "hinge", "duo"]
+}
