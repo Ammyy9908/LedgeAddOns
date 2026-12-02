@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Build against the released LedgeKit 0.29.0. Nothing changes in how it works.
+
 ## 0.1.0
 
 - A live camera preview on the notch page, off until you press Start Camera.
