@@ -1,0 +1,10 @@
+{
+  "developer": "Sumit",
+  "category": "System",
+  "availability": "Free · needs a Ledge with LedgeKit 0.30 · macOS 14 or later",
+  "description": "Hover an app's icon in the Dock and its windows appear above it as pictures. Click one to switch to it, or close or minimize it from its card. Hold ⌥ and press Tab to step through every window, on every Space, with Shift to go back, or press ` instead for just the front app's windows; let go to switch. Start typing while it's open to search by window title or app, then press Return. ⌘Tab stays macOS's app switcher, and ⌃⌥Tab is there if ⌥Tab is taken. Choose small, medium or large pictures and whether titles show. Ledge finds your windows with Accessibility and draws them with Screen Recording, so allow Ledge in both; the add-on never sees a window, its title or its picture. A window shows its last picture while it's on another Space.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Settings.png"
+  ]
+}
