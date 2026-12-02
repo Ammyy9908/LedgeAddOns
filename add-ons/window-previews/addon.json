@@ -1,0 +1,23 @@
+{
+    "id": "window-previews",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Window Previews",
+    "summary": "See and switch windows from the Dock or the keyboard",
+    "description": "Hover an app's icon in the Dock to see its windows as pictures, then click one to switch to it, or close or minimize it from its card. Hold ⌥ and press Tab to step through every window on every Space, or ` for the front app's, and let go to switch; type to search windows by title. ⌘Tab stays macOS's. Choose which of the two you want, the shortcut, the picture size and whether titles show. Ledge finds your windows with Accessibility and draws them with Screen Recording; the add-on never sees a window, its title or its picture.",
+    "author": "Sumit",
+    "capabilities": [
+        "window-previews"
+    ],
+    "surfaces": [
+        "settings-page"
+    ],
+    "kit": {
+        "minAPI": "0.30.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "WindowPreviews",
+    "icon": "Assets/Icon.png",
+    "category": "System",
+    "keywords": ["window", "windows", "dock", "preview", "switcher", "alt tab", "spaces", "dockdoor"]
+}
