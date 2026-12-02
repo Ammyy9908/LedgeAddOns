@@ -1,6 +1,6 @@
 {
     "id": "camera",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "protocolVersion": 2,
     "name": "Camera",
     "summary": "Check how you look in the notch before a call",
