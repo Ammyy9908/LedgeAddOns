@@ -1,0 +1,23 @@
+{
+    "id": "window-snap",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Window Snap",
+    "summary": "Put windows in halves, quarters and thirds",
+    "description": "Snap the front window to a half, quarter, third or two-thirds of the screen with ⌃⌥ and a key, maximize it, centre it or put it back. Press a half again to send the window to the next display. Or hold ⌃⌥ and drag anywhere in a window, or drag it by its title bar, to a screen's edge or corner, with an outline showing where it will go. Choose the keys, a gap between windows and room to keep at each edge. Ledge moves your windows with Accessibility; the add-on never sees a window or its title.",
+    "author": "Sumit",
+    "capabilities": [
+        "window-snap"
+    ],
+    "surfaces": [
+        "settings-page"
+    ],
+    "kit": {
+        "minAPI": "0.31.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "WindowSnap",
+    "icon": "Assets/Icon.png",
+    "category": "System",
+    "keywords": ["window", "snap", "tile", "halves", "thirds", "layout", "resize", "rectangle"]
+}

@@ -1,0 +1,10 @@
+{
+  "developer": "Sumit",
+  "category": "System",
+  "availability": "Free · needs a Ledge with LedgeKit 0.31 · macOS 14 or later",
+  "description": "Put the front window in a half, quarter, third or two-thirds of the screen from the keyboard. Hold ⌃⌥ and press an arrow for halves, U, I, J or K for quarters, D, F or G for thirds, E or T for two-thirds, Return to maximize, C to centre and Delete to put it back where it was. Press a half again and the window moves on to the next display. Or hold ⌃⌥ and drag anywhere in a window to a screen's edge or corner, with an outline showing where it will land; turn on title-bar snapping to do the same with no keys held. Choose ⌃⌥⌘ if ⌃⌥ shortcuts are taken, a gap between windows, and room to keep free at each edge for a custom dock or bar. Ledge moves your windows with Accessibility, so allow Ledge there; the add-on never sees a window or its title.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Settings.png"
+  ]
+}
