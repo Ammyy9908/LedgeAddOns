@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "VoiceTranscribe",
     platforms: [.macOS(.v14)],
-    dependencies: [.package(url: "https://github.com/Ammyy9908/LedgeKit.git", exact: "0.32.0")],
+    dependencies: [.package(url: "https://github.com/Ammyy9908/LedgeKit.git", exact: "0.33.0")],
     targets: [
         // What the add-on knows and what it shows, testable without Ledge.
         .target(name: "VoiceTranscribeCore", dependencies: [.product(name: "LedgeKit", package: "LedgeKit")]),

@@ -59,3 +59,29 @@ private func apply(_ model: inout VoiceTranscribeModel, _ control: String, _ act
     #expect(!ids.contains("de-AT"))
     try model.settingsPage().validate()
 }
+
+@Test func enginesWordsAndTheModelShowOnAValidPage() throws {
+    var model = VoiceTranscribeModel()
+    #expect(apply(&model, "engine", .picked("parakeet")))
+    #expect(apply(&model, "vocabulary", .edited(" Ledge, Sumit,\nledge, , SwiftUI ")))
+    #expect(model.preferences.engine == .parakeet && model.preferences.vocabulary == ["Ledge", "Sumit", "SwiftUI"])
+    #expect(!apply(&model, "vocabulary", .edited("Ledge, Sumit, SwiftUI")))  // the same words
+    #expect(!apply(&model, "engine", .picked("siri")))
+    for state in [VoiceTranscribe.Model.State.downloading, .ready, .failed] {
+        model.status.model = .init(state: state, progress: 0.4, problem: "The network is offline.", bytes: 600_000_000)
+        try model.settingsPage().validate()
+    }
+    #expect(apply(&model, "retry", .pressed))  // failed: try again
+    model.status.model = .init(state: .downloading)
+    #expect(model.isDownloading && !apply(&model, "retry", .pressed))
+    #expect(apply(&model, "engine", .picked("apple")) && !model.isDownloading)
+    try model.settingsPage().validate()
+}
+
+@Test func wordsStayWithinLedgesLimits() {
+    let many = (0...150).map { "word\($0)" }.joined(separator: ",") + "," + String(repeating: "x", count: 80)
+    let words = VoiceTranscribeModel.words(many)
+    #expect(words.count == VoiceTranscribe.maximumWords)
+    #expect((try? VoiceTranscribe(vocabulary: words).validate()) != nil)
+    #expect(VoiceTranscribeModel.words(String(repeating: "x", count: 80)).first?.count == VoiceTranscribe.maximumWordLength)
+}

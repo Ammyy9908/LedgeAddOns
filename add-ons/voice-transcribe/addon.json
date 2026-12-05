@@ -1,10 +1,10 @@
 {
     "id": "voice-transcribe",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "protocolVersion": 2,
     "name": "Voice Transcribe",
     "summary": "Dictate into any app, on this Mac",
-    "description": "Press ⌃⌥⌘Space or hold the right ⌥ key and talk: Ledge shows your words in the notch as you speak, then types them where you're typing, with punctuation. Press Escape to drop what you said. Speech becomes text on this Mac with Apple's dictation model, in your Mac's language or another you pick. Ledge listens and types; the add-on never hears you or sees the text.",
+    "description": "Press ⌃⌥⌘Space or hold the right ⌥ key and talk: Ledge shows your words in the notch as you speak, then types them where you're typing, with punctuation. Press Escape to drop what you said. Speech becomes text on this Mac with Apple's built-in dictation, or with Parakeet or Whisper, which download once and spell the names and terms you list your way. Ledge listens and types; the add-on never hears you or sees the text.",
     "author": "Sumit",
     "capabilities": [
         "voice-transcribe"
@@ -13,11 +13,11 @@
         "settings-page"
     ],
     "kit": {
-        "minAPI": "0.32.0"
+        "minAPI": "0.33.0"
     },
     "minMacOS": "26.0",
     "executable": "VoiceTranscribe",
     "icon": "Assets/Icon.png",
     "category": "Productivity",
-    "keywords": ["voice", "dictation", "transcribe", "speech", "speech to text", "microphone", "type", "whisper"]
+    "keywords": ["voice", "dictation", "transcribe", "speech", "speech to text", "microphone", "type", "whisper", "parakeet", "vocabulary"]
 }
