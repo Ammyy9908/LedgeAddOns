@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- The settings page is laid out like one list of choices: Backend, Model, Language, Keyboard shortcut and Hold to talk, then the speech model's status, then Custom vocabulary.
+
 ## 0.2.0
 
 - Choose the engine: Apple's built-in dictation, Parakeet or Whisper, all on this Mac. Parakeet and Whisper download their model once, with progress on the page, and use Apple's until it's ready.

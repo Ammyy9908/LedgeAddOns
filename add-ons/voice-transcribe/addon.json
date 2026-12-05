@@ -1,6 +1,6 @@
 {
     "id": "voice-transcribe",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "protocolVersion": 2,
     "name": "Voice Transcribe",
     "summary": "Dictate into any app, on this Mac",

@@ -52,62 +52,61 @@ public struct VoiceTranscribeModel: Sendable {
         return Array(words.prefix(VoiceTranscribe.maximumWords))
     }
 
+    /// Laid out like Droppy's Voice Transcribe: one group of choices, then the speech model, then the vocabulary.
     public func settingsPage() -> SettingsPage {
+        let engine = preferences.engine
+        let engines = [SettingsRow.Option("apple", "Apple"), .init("parakeet", "Parakeet"), .init("whisper", "Whisper")]
         let shortcuts = [SettingsRow.Option("off", "Off"), .init("controlOptionCommandSpace", "⌃⌥⌘Space"), .init("controlOptionV", "⌃⌥V")]
         let keys = [SettingsRow.Option("off", "Off"), .init("rightOption", "Right ⌥"), .init("rightCommand", "Right ⌘"), .init("fn", "Fn")]
-        var dictateRows: [SettingsRow] = [
-            .picker("shortcut", "Shortcut", detail: "Press to start, and again to finish", options: shortcuts, selected: preferences.shortcut.rawValue),
-            .picker("holdKey", "Hold to talk", detail: "Hold while you talk, and let go to finish", options: keys, selected: preferences.holdKey.rawValue),
+        var rows: [SettingsRow] = [
+            .picker("engine", "Backend", options: engines, selected: engine.rawValue),
+            .value("modelName", "Model", Self.modelName[engine] ?? ""),
+            // Parakeet tells the language itself, so like Droppy the row shows that instead of a picker.
+            engine == .parakeet ? .value("language", "Language", "Auto Detect")
+                : .picker("language", "Language", options: languageOptions(), selected: preferences.language ?? Self.macLanguage),
+            .picker("shortcut", "Keyboard shortcut", options: shortcuts, selected: preferences.shortcut.rawValue),
+            .picker("holdKey", "Hold to talk", options: keys, selected: preferences.holdKey.rawValue),
+            .toggle("spaceAfter", "Space after each dictation", isOn: preferences.spaceAfter),
         ]
         if let taken = status.takenShortcut, preferences.shortcut != .off {
-            dictateRows.append(.note("taken", "\(taken) is already used by another shortcut, so it does nothing here. Pick the other shortcut, or hold a key instead."))
+            rows.append(.note("taken", "\(taken) is already used by another shortcut, so it does nothing here. Pick the other shortcut, or hold a key instead."))
         }
         if preferences.shortcut == .off && preferences.holdKey == .off {
-            dictateRows.append(.note("off", "Pick a shortcut or a key to hold to start dictating."))
+            rows.append(.note("off", "Pick a shortcut or a key to hold to start dictating."))
         }
-        let engines = [SettingsRow.Option("apple", "Apple"), .init("parakeet", "Parakeet"), .init("whisper", "Whisper")]
-        var engineRows: [SettingsRow] = [.picker("engine", "Engine", detail: Self.engineDetail[preferences.engine], options: engines, selected: preferences.engine.rawValue)]
-        if let model = status.model, preferences.engine != .apple {
-            let size = model.bytes.map { " of about " + ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? ""
-            switch model.state {
-            case .downloading:
-                engineRows.append(.note("model", "Downloading the model: \(Int((model.progress ?? 0) * 100))%\(size). Until it's ready, dictation uses Apple's engine."))
-            case .ready:
-                engineRows.append(.note("model", "The model is downloaded and ready."))
-            case .failed:
-                engineRows.append(.note("model", (model.problem ?? "The model couldn't be downloaded.") + " Dictation uses Apple's engine for now."))
-                engineRows.append(.button("retry", "Try Again", detail: "Download the model again"))
+        let footer = (Self.engineDetail[engine] ?? "") + " Every engine runs on this Mac: the audio is never saved or sent. Press Escape to drop what you said."
+        var sections = [SettingsSection("dictate", footer: footer, rows: rows)]
+        if engine != .apple {
+            var modelRows: [SettingsRow] = []
+            switch status.model?.state {
+            case .downloading?:
+                let size = status.model?.bytes.map { " of " + ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? ""
+                modelRows.append(.value("model", "Speech model", "Downloading \(Int((status.model?.progress ?? 0) * 100))%\(size)"))
+            case .ready?: modelRows.append(.value("model", "Speech model", "Installed"))
+            case .failed?:
+                modelRows.append(.value("model", "Speech model", "Not downloaded"))
+                modelRows.append(.note("modelProblem", status.model?.problem ?? "The model couldn't be downloaded."))
+                modelRows.append(.button("retry", "Try Again"))
+            case nil: modelRows.append(.value("model", "Speech model", "Getting ready"))
             }
+            sections.append(SettingsSection("model", title: "Speech model", footer: "Until the model is installed, dictation uses Apple's engine.", rows: modelRows))
+            sections.append(SettingsSection("settings", title: "Settings", rows: [
+                .textField("vocabulary", "Custom vocabulary", detail: "Words and names it should spell your way, separated by commas",
+                           text: preferences.vocabulary.joined(separator: ", "), placeholder: "Ledge, Sumit, SwiftUI"),
+            ]))
         }
-        if preferences.engine != .apple {
-            engineRows.append(.textField("vocabulary", "Words", detail: "Names and terms to spell your way, separated by commas",
-                                         text: preferences.vocabulary.joined(separator: ", "), placeholder: "Ledge, Sumit, SwiftUI"))
-        }
-        var textRows: [SettingsRow] = []
-        if preferences.engine == .parakeet {
-            textRows.append(.note("language", "Parakeet hears which of its 25 European languages you speak. For others, pick Apple or Whisper."))
-        } else {
-            textRows.append(.picker("language", "Language", options: languageOptions(), selected: preferences.language ?? Self.macLanguage))
-        }
-        textRows.append(.toggle("spaceAfter", "Space after each dictation", detail: "So the next one doesn't run into it", isOn: preferences.spaceAfter))
-        let footer = preferences.engine == .apple
-            ? "While you talk the notch shows your newest words. When you finish, Ledge types them where you're typing, or copies them if nothing there takes text. Press Escape to drop what you said."
-            : "While you talk the notch shows that it's listening; when you finish, the model turns it all into text and Ledge types it where you're typing, or copies it if nothing there takes text. Press Escape to drop what you said."
-        var sections = [
-            SettingsSection("dictate", title: "Dictate", footer: footer, rows: dictateRows),
-            SettingsSection("engine", title: "Speech to text", footer: "Every engine runs on this Mac. The audio is never saved or sent, and the add-on never hears you or sees the text.", rows: engineRows),
-            SettingsSection("text", title: "Text", rows: textRows),
-        ]
         if let problem { sections.insert(SettingsSection("problem", title: "Voice Transcribe isn't on", rows: [.note("notice", problem)]), at: 0) }
         return SettingsPage(sections, keywords: ["voice", "dictation", "dictate", "transcribe", "speech", "microphone", "language", "shortcut",
                                                  "engine", "parakeet", "whisper", "vocabulary", "words"])
     }
 
     static let engineDetail: [VoiceTranscribe.Engine: String] = [
-        .apple: "Built in. Shows your words as you speak, in 54 languages",
-        .parakeet: "Fast and spells your Words. 25 European languages. Downloads about 600 MB",
-        .whisper: "Spells your Words, in about 99 languages. The slowest. Downloads about 650 MB",
+        .apple: "Apple's engine is built in and shows your words as you speak, in 54 languages.",
+        .parakeet: "Parakeet is the fastest and spells your custom vocabulary, in 25 European languages. It downloads about 600 MB once.",
+        .whisper: "Whisper spells your custom vocabulary in about 99 languages, and is the slowest. It downloads about 650 MB once.",
     ]
+
+    static let modelName: [VoiceTranscribe.Engine: String] = [.apple: "Built in", .parakeet: "Multilingual v3", .whisper: "Large v3 Turbo"]
 
     /// Whether the page should ask Ledge how the download is going.
     public var isDownloading: Bool { preferences.engine != .apple && status.model?.state == .downloading }
