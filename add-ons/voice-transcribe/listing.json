@@ -1,0 +1,10 @@
+{
+  "developer": "Sumit",
+  "category": "Productivity",
+  "availability": "Free · needs a Ledge with LedgeKit 0.32 · macOS 26 or later",
+  "description": "Dictate into any app without leaving the keyboard. Press ⌃⌥⌘Space (or ⌃⌥V) to start and again to finish, or hold the right ⌥ key while you talk and let go. The notch shows your newest words as you speak, then Ledge types the text where you're typing, with punctuation and a space after it. If nothing there takes text, it's copied instead. Press Escape to drop what you said. Speech becomes text on this Mac with Apple's dictation model, in your Mac's language or another you pick from more than fifty; the audio is never saved or sent anywhere. Ledge needs the microphone, and Accessibility to watch the keys and type; the add-on never hears you or sees the text.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Settings.png"
+  ]
+}

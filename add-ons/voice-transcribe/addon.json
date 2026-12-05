@@ -1,0 +1,23 @@
+{
+    "id": "voice-transcribe",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Voice Transcribe",
+    "summary": "Dictate into any app, on this Mac",
+    "description": "Press ⌃⌥⌘Space or hold the right ⌥ key and talk: Ledge shows your words in the notch as you speak, then types them where you're typing, with punctuation. Press Escape to drop what you said. Speech becomes text on this Mac with Apple's dictation model, in your Mac's language or another you pick. Ledge listens and types; the add-on never hears you or sees the text.",
+    "author": "Sumit",
+    "capabilities": [
+        "voice-transcribe"
+    ],
+    "surfaces": [
+        "settings-page"
+    ],
+    "kit": {
+        "minAPI": "0.32.0"
+    },
+    "minMacOS": "26.0",
+    "executable": "VoiceTranscribe",
+    "icon": "Assets/Icon.png",
+    "category": "Productivity",
+    "keywords": ["voice", "dictation", "transcribe", "speech", "speech to text", "microphone", "type", "whisper"]
+}
