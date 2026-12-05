@@ -4,6 +4,8 @@ import VoiceTranscribeCore
 
 actor VoiceTranscribeAddOn {
     private var model = VoiceTranscribeModel()
+    private var pageShows = false
+    private var polling: Task<Void, Never>?
 
     func start() async {
         do {
@@ -28,11 +30,39 @@ actor VoiceTranscribeAddOn {
         send()
     }
 
-    private func send() { AddOnSession.show(model.settingsPage()) }
+    func visibility(_ change: SurfaceVisibility) {
+        pageShows = change.visible.contains(Surface.settingsPage)
+        poll()
+    }
+
+    /// Asks Ledge how the model download is going every second, while the page shows one.
+    private func poll() {
+        guard pageShows, model.isDownloading, polling == nil else { return }
+        polling = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let status = try? await LedgeHost.voiceTranscribeStatus() else { break }
+                if refresh(status) { break }
+            }
+        }
+    }
+
+    /// Shows the new status; true when there's nothing more to poll for.
+    private func refresh(_ status: VoiceTranscribe.Status) -> Bool {
+        if status != model.status { model.status = status; send() }
+        guard pageShows, model.isDownloading else { polling = nil; return true }
+        return false
+    }
+
+    private func send() {
+        AddOnSession.show(model.settingsPage())
+        poll()
+    }
 }
 
 let addOn = VoiceTranscribeAddOn()
 var handlers = AddOnHandlers()
 handlers.activate = { await addOn.start() }
 handlers.onEvent = { event in await addOn.handle(event) }
+handlers.onVisibilityChange = { change in await addOn.visibility(change) }
 exit(await AddOnSession.run(id: "voice-transcribe", handlers: handlers))

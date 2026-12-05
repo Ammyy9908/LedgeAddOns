@@ -1,10 +1,10 @@
 # Voice Transcribe
 
-Dictate into any app. Speech becomes text on this Mac with Apple's dictation model.
+Dictate into any app. Speech becomes text on this Mac with Apple's built-in dictation, Parakeet or Whisper.
 
 ## Requirements
 
-- macOS 26 or later, and a Ledge implementing LedgeKit API 0.32.0.
+- macOS 26 or later, and a Ledge implementing LedgeKit API 0.33.0.
 - Allow **Ledge** to use the **Microphone**, and in **Accessibility** to watch the keys and type. Ledge asks for both
   from this add-on's settings.
 
