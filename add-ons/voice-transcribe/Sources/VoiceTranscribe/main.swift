@@ -17,6 +17,10 @@ actor VoiceTranscribeAddOn {
 
     func handle(_ event: SurfaceEvent) async {
         if model.show(event) { return send() }
+        if let action = model.modelAction(event) {
+            do { model.status = try await LedgeHost.voiceTranscribeModel(action) } catch { model.problem = String(describing: error) }
+            return send()
+        }
         let previous = model.preferences
         guard model.handle(event) else { return }
         do {

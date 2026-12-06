@@ -68,14 +68,18 @@ private func apply(_ model: inout VoiceTranscribeModel, _ control: String, _ act
     #expect(model.preferences.engine == .parakeet && model.preferences.vocabulary == ["Ledge", "Sumit", "SwiftUI"])
     #expect(!apply(&model, "vocabulary", .edited("Ledge, Sumit, SwiftUI")))  // the same words
     #expect(!apply(&model, "engine", .picked("siri")))
-    for state in [VoiceTranscribe.Model.State.downloading, .ready, .failed] {
+    for state in [VoiceTranscribe.Model.State.downloading, .ready, .failed, .notInstalled] {
         model.status.model = .init(state: state, progress: 0.4, problem: "The network is offline.", bytes: 600_000_000)
         try model.settingsPage().validate()
     }
-    #expect(apply(&model, "retry", .pressed))  // failed: try again
-    model.status.model = .init(state: .downloading)
-    #expect(!apply(&model, "retry", .pressed))
+    model.status.model = .init(state: .downloading)  // loading from disk
+    try model.settingsPage().validate()
+    func pressed(_ control: String) -> SurfaceEvent { .init(surface: Surface.settingsPage, control: control, action: .pressed) }
+    #expect(model.modelAction(pressed("download")) == .download && model.modelAction(pressed("reinstall")) == .download)
+    #expect(model.modelAction(pressed("deleteModel")) == .delete && model.modelAction(pressed("cancelDownload")) == .delete)
+    #expect(model.modelAction(pressed("retry")) == nil && !apply(&model, "download", .pressed))  // never Ledge's options
     #expect(apply(&model, "engine", .picked("apple")))
+    #expect(model.modelAction(pressed("download")) == nil)
     try model.settingsPage().validate()
 }
 

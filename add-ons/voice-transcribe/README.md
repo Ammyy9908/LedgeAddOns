@@ -4,7 +4,7 @@ Dictate into any app. Speech becomes text on this Mac with Apple's built-in dict
 
 ## Requirements
 
-- macOS 26 or later, and a Ledge implementing LedgeKit API 0.33.0.
+- macOS 26 or later, and a Ledge implementing LedgeKit API 0.35.0.
 - Allow **Ledge** to use the **Microphone**, and in **Accessibility** to watch the keys and type. Ledge asks for both
   from this add-on's settings.
 
@@ -17,6 +17,14 @@ Dictate into any app. Speech becomes text on this Mac with Apple's built-in dict
 
 While you talk the notch shows your newest words. When you finish, Ledge types the text where you're typing, with a
 space after it if you like. If nothing there takes text, it's copied and the notch says so.
+
+## Speech models
+
+Apple's engine is built in. Parakeet (NVIDIA's Parakeet TDT v3, CC BY 4.0) and Whisper (OpenAI's Whisper large-v3
+turbo in Argmax's Core ML build, MIT) need a third-party model of about 600 MB from Hugging Face. Picking one doesn't
+download anything: choose **Download** under Speech model, and Ledge asks first, naming the model, its size, its source
+and its licence. **Reinstall** downloads it again and **Delete** removes it. Until a model is installed, dictation uses
+Apple's engine.
 
 ## Privacy and limits
 
