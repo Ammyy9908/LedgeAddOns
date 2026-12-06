@@ -16,6 +16,7 @@ actor VoiceTranscribeAddOn {
     }
 
     func handle(_ event: SurfaceEvent) async {
+        if model.show(event) { return send() }
         let previous = model.preferences
         guard model.handle(event) else { return }
         do {
@@ -35,9 +36,9 @@ actor VoiceTranscribeAddOn {
         poll()
     }
 
-    /// Asks Ledge how the model download is going every second, while the page shows one.
+    /// Asks Ledge every second, while the page shows, how the model download is going and what the statistics are.
     private func poll() {
-        guard pageShows, model.isDownloading, polling == nil else { return }
+        guard pageShows, polling == nil else { return }
         polling = Task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
@@ -50,7 +51,7 @@ actor VoiceTranscribeAddOn {
     /// Shows the new status; true when there's nothing more to poll for.
     private func refresh(_ status: VoiceTranscribe.Status) -> Bool {
         if status != model.status { model.status = status; send() }
-        guard pageShows, model.isDownloading else { polling = nil; return true }
+        guard pageShows else { polling = nil; return true }
         return false
     }
 

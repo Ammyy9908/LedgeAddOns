@@ -1,3 +1,4 @@
+import Foundation
 import LedgeKit
 import Testing
 @testable import VoiceTranscribeCore
@@ -73,8 +74,8 @@ private func apply(_ model: inout VoiceTranscribeModel, _ control: String, _ act
     }
     #expect(apply(&model, "retry", .pressed))  // failed: try again
     model.status.model = .init(state: .downloading)
-    #expect(model.isDownloading && !apply(&model, "retry", .pressed))
-    #expect(apply(&model, "engine", .picked("apple")) && !model.isDownloading)
+    #expect(!apply(&model, "retry", .pressed))
+    #expect(apply(&model, "engine", .picked("apple")))
     try model.settingsPage().validate()
 }
 
@@ -84,4 +85,37 @@ private func apply(_ model: inout VoiceTranscribeModel, _ control: String, _ act
     #expect(words.count == VoiceTranscribe.maximumWords)
     #expect((try? VoiceTranscribe(vocabulary: words).validate()) != nil)
     #expect(VoiceTranscribeModel.words(String(repeating: "x", count: 80)).first?.count == VoiceTranscribe.maximumWordLength)
+}
+
+/// Applies a change to what the page shows.
+private func show(_ model: inout VoiceTranscribeModel, _ control: String, _ action: SurfaceEvent.Action) -> Bool {
+    model.show(.init(surface: Surface.settingsPage, control: control, action: action))
+}
+
+@Test func statisticsShowLikeDroppysOverviewAndActivity() throws {
+    var model = VoiceTranscribeModel()
+    #expect(model.settingsPage().sections.first?.id != "statistics")  // Ledge before 0.34
+    let today = ISO8601DateFormatter().date(from: "2026-12-05T12:00:00Z")!
+    model.status.statistics = .init(words: 31, seconds: 15.24, dictations: 3, days: [
+        .init(date: "2026-01-02", words: 20, seconds: 10, dictations: 2), .init(date: "2026-12-05", words: 11, seconds: 5.24, dictations: 1),
+    ])
+    func figures() throws -> [SettingsRow.Figure] {
+        let page = model.settingsPage(today: today)
+        try page.validate()
+        guard case .figures(let items)? = page.sections.first?.rows.last?.control else { return [] }
+        return items
+    }
+    #expect(try figures().map(\.value) == ["122", "31 sec", "31"])
+    #expect(show(&model, "period", .picked("today")))
+    #expect(try figures().map(\.value) == ["126", "11 sec", "11"])
+    #expect(!show(&model, "period", .picked("decade")))
+    #expect(show(&model, "statisticsView", .picked("activity")))
+    let page = model.settingsPage(today: today)
+    try page.validate()
+    guard case let .activity(counts, lastDay)? = page.sections.first?.rows.first?.control else { Issue.record("no grid"); return }
+    #expect(lastDay == "2026-12-05" && counts.count == VoiceTranscribe.Statistics.maximumDays && counts.last == 11 && counts.reduce(0, +) == 31)
+    model.status.statistics = .init()
+    model.statisticsView = "overview"
+    #expect(try figures().first?.value == "–")
+    #expect([200, 7500, 3600, 0].map(VoiceTranscribeModel.duration) == ["3 min 20 sec", "2 hr 5 min", "1 hr", "0 sec"])
 }
