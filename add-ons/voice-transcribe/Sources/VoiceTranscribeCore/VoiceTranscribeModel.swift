@@ -17,13 +17,11 @@ public struct VoiceTranscribeModel: Sendable {
 
     public init(preferences: VoiceTranscribe = .init()) { self.preferences = preferences }
 
-    /// Applies a settings change, returning whether the options should go to Ledge: they changed, or a failed
-    /// download is to be tried again.
+    /// Applies a settings change, returning whether the options should go to Ledge.
     public mutating func handle(_ event: SurfaceEvent) -> Bool {
         guard event.surface == Surface.settingsPage else { return false }
         var next = preferences
         switch (event.control, event.action) {
-        case ("retry", .pressed): return status.model?.state == .failed
         case ("engine", .picked(let raw)):
             guard let engine = VoiceTranscribe.Engine(rawValue: raw) else { return false }
             next.engine = engine
@@ -57,6 +55,17 @@ public struct VoiceTranscribeModel: Sendable {
         default: return false
         }
         return true
+    }
+
+    /// What a Speech model button asks Ledge to do with the model, if it's one of them. Ledge asks the person
+    /// before any download.
+    public func modelAction(_ event: SurfaceEvent) -> VoiceTranscribe.ModelAction? {
+        guard event.surface == Surface.settingsPage, event.action == .pressed, preferences.engine != .apple else { return nil }
+        return switch event.control {
+        case "download", "reinstall": .download
+        case "deleteModel", "cancelDownload": .delete
+        default: nil
+        }
     }
 
     static let views = [SettingsRow.Option("overview", "Overview"), .init("activity", "Activity")]
@@ -104,20 +113,29 @@ public struct VoiceTranscribeModel: Sendable {
         var sections = [SettingsSection("dictate", rows: rows)]
         if let statistics = status.statistics { sections.insert(statisticsSection(statistics, today: today), at: 0) }
         if engine != .apple {
-            let help = "Downloaded once from Hugging Face and kept on this Mac. Until it's installed, dictation uses Apple's engine."
+            let help = "A third-party model Ledge downloads from Hugging Face, only after you agree, and keeps on this Mac. Until it's installed, dictation uses Apple's engine."
+            let name = engine == .parakeet ? "Parakeet" : "Whisper"
+            let size = status.model?.bytes.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) }
             var modelRows: [SettingsRow] = []
             switch status.model?.state {
             case .downloading?:
-                let size = status.model?.bytes.map { " of " + ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? ""
-                modelRows.append(.value("model", "Speech model", "Downloading \(Int((status.model?.progress ?? 0) * 100))%\(size)", detail: help))
-            case .ready?: modelRows.append(.value("model", "Speech model", "✓ Installed  \(Self.modelName[engine] ?? "")", detail: help))
+                let text = status.model?.progress.map { "Downloading \(Int($0 * 100))%" + (size.map { " of " + $0 } ?? "") } ?? "Loading"
+                modelRows.append(.value("model", "Speech model", text, detail: help))
+                if status.model?.progress != nil { modelRows.append(.button("cancelDownload", "Cancel", detail: "Stop downloading and remove what's downloaded")) }
+            case .ready?:
+                modelRows.append(.value("model", "Speech model", "✓ Installed  \(Self.modelName[engine] ?? "")", detail: help))
+                modelRows.append(.button("reinstall", "Reinstall…", detail: "Download the model again"))
+                modelRows.append(.button("deleteModel", "Delete…", detail: "Remove the model from this Mac", destructive: true,
+                                         confirm: .init("Delete the \(name) model?", message: "Dictation uses Apple's engine until you download it again.", confirmTitle: "Delete")))
             case .failed?:
-                modelRows.append(.value("model", "Speech model", "Not downloaded", detail: help))
+                modelRows.append(.value("model", "Speech model", "Not installed", detail: help))
                 modelRows.append(.note("modelProblem", status.model?.problem ?? "The model couldn't be downloaded."))
-                modelRows.append(.button("retry", "Try Again"))
-            case nil: modelRows.append(.value("model", "Speech model", "Getting ready", detail: help))
+                modelRows.append(.button("download", "Try Again…", detail: "Download the model again"))
+            case .notInstalled?, nil:
+                modelRows.append(.value("model", "Speech model", "Not installed", detail: help))
+                modelRows.append(.button("download", "Download…", detail: "\(Self.modelName[engine] ?? name)" + (size.map { ", about " + $0 } ?? "")))
             }
-            sections.append(SettingsSection("model", title: "Speech model", rows: modelRows))
+            sections.append(SettingsSection("model", title: "Speech model", footer: "Ledge asks before downloading, and says where the model comes from and its licence.", rows: modelRows))
             sections.append(SettingsSection("settings", title: "Settings", rows: [
                 .textField("vocabulary", "Custom vocabulary", detail: "Words and names it should spell your way, separated by commas",
                            text: preferences.vocabulary.joined(separator: ", "), placeholder: "Ledge, Sumit, SwiftUI"),
@@ -177,8 +195,8 @@ public struct VoiceTranscribeModel: Sendable {
 
     static let engineDetail: [VoiceTranscribe.Engine: String] = [
         .apple: "Apple's engine is built in and shows your words as you speak, in 54 languages.",
-        .parakeet: "Parakeet is the fastest and spells your custom vocabulary, in 25 European languages. It downloads about 600 MB once.",
-        .whisper: "Whisper spells your custom vocabulary in about 99 languages, and is the slowest. It downloads about 650 MB once.",
+        .parakeet: "Parakeet is the fastest and spells your custom vocabulary, in 25 European languages. Its model is about 600 MB.",
+        .whisper: "Whisper spells your custom vocabulary in about 99 languages, and is the slowest. Its model is about 650 MB.",
     ]
 
     /// Like "11 sec", "3 min 20 sec" or "2 hr 5 min".

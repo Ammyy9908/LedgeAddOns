@@ -1,6 +1,6 @@
 {
     "id": "voice-transcribe",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "protocolVersion": 2,
     "name": "Voice Transcribe",
     "summary": "Dictate into any app, on this Mac",
@@ -13,7 +13,7 @@
         "settings-page"
     ],
     "kit": {
-        "minAPI": "0.34.0"
+        "minAPI": "0.35.0"
     },
     "minMacOS": "26.0",
     "executable": "VoiceTranscribe",

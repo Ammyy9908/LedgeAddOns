@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Parakeet and Whisper no longer download their model as soon as you pick them. Choose Download, and Ledge asks first, saying the model's size, where it comes from and its licence.
+- Reinstall or delete a downloaded model, or cancel a download, under Speech model.
+- Needs LedgeKit 0.35.0.
+
 ## 0.3.0
 
 - Statistics, as in Droppy: Overview shows words per minute, time saved against typing and total words side by side, for all time, today, the last 7 or 30 days, or this year; Activity shows a year of days as a grid. Ledge counts them on this Mac, never the words.
