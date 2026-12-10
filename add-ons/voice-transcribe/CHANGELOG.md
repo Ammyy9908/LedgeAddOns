@@ -8,7 +8,7 @@
 
 ## 0.3.0
 
-- Statistics, as in Droppy: Overview shows words per minute, time saved against typing and total words side by side, for all time, today, the last 7 or 30 days, or this year; Activity shows a year of days as a grid. Ledge counts them on this Mac, never the words.
+- Statistics: Overview shows words per minute, time saved against typing and total words side by side, for all time, today, the last 7 or 30 days, or this year; Activity shows a year of days as a grid. Ledge counts them on this Mac, never the words.
 - Each choice explains itself behind an ⓘ.
 - Needs LedgeKit 0.34.0.
 - The settings page is laid out like one list of choices: Backend, Model, Language, Keyboard shortcut and Hold to talk, then the speech model's status, then Custom vocabulary.

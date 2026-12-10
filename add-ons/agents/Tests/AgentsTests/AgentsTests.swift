@@ -239,8 +239,8 @@ private func json(_ data: Data) throws -> [String: Any] {
 @Test func aPromptLosesClaudeCodesReminders() {
     var board = SessionBoard()
     board.apply(["session_id": "s", "hook_event_name": "UserPromptSubmit",
-                 "prompt": "<system-reminder>\nLinked sessions now\n</system-reminder>\n\nmatch droppy's settings"])
-    #expect(board.sessions["s"]?.prompt == "match droppy's settings")
+                 "prompt": "<system-reminder>\nLinked sessions now\n</system-reminder>\n\nmatch the old settings"])
+    #expect(board.sessions["s"]?.prompt == "match the old settings")
 }
 
 @Test func aCursorTurnGoesFromItsQueryThroughToolsToDone() {
