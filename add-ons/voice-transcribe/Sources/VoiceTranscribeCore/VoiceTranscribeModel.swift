@@ -81,18 +81,18 @@ public struct VoiceTranscribeModel: Sendable {
         return Array(words.prefix(VoiceTranscribe.maximumWords))
     }
 
-    /// Laid out like Droppy's Voice Transcribe: statistics, one group of choices, then the speech model, then the vocabulary.
+    /// Laid out as statistics, one group of choices, then the speech model, then the vocabulary.
     public func settingsPage(today: Date = Date()) -> SettingsPage {
         let engine = preferences.engine
         let engines = [SettingsRow.Option("apple", "Apple"), .init("parakeet", "Parakeet"), .init("whisper", "Whisper")]
         let shortcuts = [SettingsRow.Option("off", "Off"), .init("controlOptionCommandSpace", "⌃⌥⌘Space"), .init("controlOptionV", "⌃⌥V")]
         let keys = [SettingsRow.Option("off", "Off"), .init("rightOption", "Right ⌥"), .init("rightCommand", "Right ⌘"), .init("fn", "Fn")]
-        // Each detail is long enough for Ledge to put it behind an ⓘ, as Droppy does.
+        // Each detail is long enough for Ledge to put it behind an ⓘ.
         var rows: [SettingsRow] = [
             .picker("engine", "Backend", detail: (Self.engineDetail[engine] ?? "") + " Every engine runs on this Mac: the audio is never saved or sent.",
                     options: engines, selected: engine.rawValue),
             .value("modelName", "Model", Self.modelName[engine] ?? "", detail: "The speech model the backend uses. Parakeet and Whisper keep theirs in Ledge's Application Support folder."),
-            // Parakeet tells the language itself, so like Droppy the row shows that instead of a picker.
+            // Parakeet tells the language itself, so the row shows that instead of a picker.
             engine == .parakeet
                 ? .value("language", "Language", "Auto Detect", detail: "Parakeet hears which of its 25 European languages you speak. For others, pick Apple or Whisper.")
                 : .picker("language", "Language", detail: "The language you speak. The Mac's language follows System Settings, so it changes when that does.",
@@ -146,7 +146,7 @@ public struct VoiceTranscribeModel: Sendable {
                                                  "engine", "parakeet", "whisper", "vocabulary", "words", "statistics"])
     }
 
-    /// Droppy's Statistics card: Overview shows the period's numbers side by side, Activity a year of days.
+    /// The Statistics card: Overview shows the period's numbers side by side, Activity a year of days.
     func statisticsSection(_ statistics: VoiceTranscribe.Statistics, today: Date) -> SettingsSection {
         let accessory = SettingsRow.picker("statisticsView", "View", options: Self.views, selected: statisticsView)
         if statisticsView == "activity" {
