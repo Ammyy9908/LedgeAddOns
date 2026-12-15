@@ -439,7 +439,7 @@ actor Agents {
                 }))
         }
         guard let session = focused.flatMap({ board.sessions[$0] }) ?? board.sorted.first else {
-            // Idle, the agents on this Mac in a row, as Droppy shows them.
+            // Idle, the agents on this Mac in a row.
             let tiles = Self.installedAgents.map { agent in
                 PageNode.vstack(spacing: 6, children: [.image(agent.icon, size: 44, motion: nil), .text(agent.name, style: .caption)])
             }
@@ -454,7 +454,7 @@ actor Agents {
                                         style: .secondary),
                               ]))
         }
-        // The agent, then what it's doing and what you asked, as Droppy's card has it.
+        // The agent, then what it's doing and what you asked.
         let picture: PageNode = session.agent == .claude
             ? .image(Mascot.png, size: 24, motion: session.state == .working ? .shake : nil)
             : Self.image(session).map { .image($0, size: 22, motion: nil) } ?? .symbol("chevron.left.forwardslash.chevron.right", size: 18)
@@ -527,7 +527,7 @@ actor Agents {
         if agents.first.map({ usage[$0.key] == nil }) == true, connected, otherStatusLine {
             notes.append("Claude Code gives usage only to your own status line.")
         }
-        // Rings alone, as Droppy's: the reset time is in each ring's VoiceOver label.
+        // Rings alone: the reset time is in each ring's VoiceOver label.
         var children: [PageNode] = [.hstack(spacing: 36, children: [.spacer] + rings + [.spacer])]
         if !notes.isEmpty { children.append(.text(notes.joined(separator: "\n"), style: .secondary)) }
         return PageScreen("usage", actions: actions(usage: true), content: .vstack(spacing: 8, children: children))
@@ -601,7 +601,7 @@ actor Agents {
         }
     }
 
-    /// The coding agents installed on this Mac, with their apps' icons, in Droppy's order.
+    /// The coding agents installed on this Mac, with their apps' icons.
     private static var installedAgents: [(name: String, icon: Data)] {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let claude = AgentIcons.png("Claude") ?? (FileManager.default.fileExists(atPath: home + "/.claude") ? Mascot.png : nil)
@@ -642,7 +642,7 @@ actor Agents {
         }
     }
 
-    /// Laid out as Droppy's: how it behaves, then each agent, then usage.
+    /// Laid out as how it behaves, then each agent, then usage.
     private func settingsPage() -> SettingsPage {
         let sounds = [SettingsRow.Option("none", "None")] + FinishSound.names.map { SettingsRow.Option($0, $0) }
         let plan = usage["codex"]?.plan.map { " · \($0.capitalized)" } ?? ""

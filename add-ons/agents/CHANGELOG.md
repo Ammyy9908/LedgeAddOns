@@ -2,6 +2,10 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.3.1
+
+- Nothing changes in how it works: its code comments now describe it in Ledge's own terms.
+
 ## 0.3.0
 
 - A Home widget lists your latest sessions and what each is doing. It also shows on your iPhone, under At a glance in

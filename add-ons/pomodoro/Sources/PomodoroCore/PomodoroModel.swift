@@ -7,7 +7,7 @@ public enum Mode: String, Codable, Sendable {
     public var next: Mode { self == .focus ? .rest : .focus }
 }
 
-/// A sound to play while a session runs: macOS's own Background Sounds, in Droppy's order.
+/// A sound to play while a session runs: macOS's own Background Sounds.
 public enum Ambient: String, Codable, Sendable, CaseIterable {
     case rain, rainOnRoof, ocean, stream, fire, night, quietNight, brownNoise, pinkNoise, whiteNoise, airplane, babble, boat, bus,
          steam, train

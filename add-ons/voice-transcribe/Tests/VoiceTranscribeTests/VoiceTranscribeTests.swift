@@ -96,7 +96,7 @@ private func show(_ model: inout VoiceTranscribeModel, _ control: String, _ acti
     model.show(.init(surface: Surface.settingsPage, control: control, action: action))
 }
 
-@Test func statisticsShowLikeDroppysOverviewAndActivity() throws {
+@Test func statisticsShowOverviewAndActivity() throws {
     var model = VoiceTranscribeModel()
     #expect(model.settingsPage().sections.first?.id != "statistics")  // Ledge before 0.34
     let today = ISO8601DateFormatter().date(from: "2026-12-05T12:00:00Z")!
