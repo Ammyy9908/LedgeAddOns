@@ -2,6 +2,10 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.1.1
+
+- Nothing changes in how it works: its code comments now describe it in Ledge's own terms.
+
 ## 0.1.0
 
 - A Focus Timer page in the notch: pick Focus or Break, drag the minute tape to any length from a minute to eight

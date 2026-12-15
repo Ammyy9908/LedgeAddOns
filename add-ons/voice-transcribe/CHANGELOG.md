@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Nothing changes in how it works: its code comments now describe it in Ledge's own terms.
+
 ## 0.4.0
 
 - Parakeet and Whisper no longer download their model as soon as you pick them. Choose Download, and Ledge asks first, saying the model's size, where it comes from and its licence.
