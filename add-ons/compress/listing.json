@@ -1,0 +1,10 @@
+{
+    "developer": "Sumit",
+    "category": "Files",
+    "availability": "Free · Mac and iPhone · macOS 14 or later",
+    "description": "Make photos and videos small enough to send. On the Mac, choose Send with Compress on pictures or videos on the shelf, then Smaller (still sharp on a big screen: pictures up to 2560 pixels, videos at 1080p in HEVC) or Smallest (for messages and email: pictures up to 1600 pixels, videos at 720p). The copies come back on the shelf, the notch says how much was saved, and the originals aren't changed. A file that wouldn't get smaller is left alone. On the iPhone, open Add-ons, then Compress, choose a photo or video, and share the smaller copy; it works with no Mac and no pairing. Nothing is uploaded.",
+    "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+    "screenshots": [
+        "Store/Compress.png"
+    ]
+}

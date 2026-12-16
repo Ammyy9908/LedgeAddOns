@@ -1,0 +1,38 @@
+{
+    "id": "compress",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Compress",
+    "summary": "Make pictures and videos smaller",
+    "description": "Choose Send with Compress on pictures or videos on the shelf, then Smaller or Smallest. Smaller copies come back on the shelf and the notch says how much was saved; the originals aren't changed. It all happens on this Mac. The Ledge iPhone app has Compress too, with no Mac needed.",
+    "author": "Sumit",
+    "capabilities": [
+        "shared-files",
+        "shelf-add",
+        "hud"
+    ],
+    "surfaces": [
+        "share-target"
+    ],
+    "platforms": [
+        "mac",
+        "iphone"
+    ],
+    "kit": {
+        "minAPI": "0.20.0"
+    },
+    "executable": "Compress",
+    "icon": "Assets/Icon.png",
+    "category": "Files",
+    "keywords": [
+        "compress",
+        "shrink",
+        "smaller",
+        "resize",
+        "video",
+        "photo",
+        "file size",
+        "email",
+        "iphone"
+    ]
+}

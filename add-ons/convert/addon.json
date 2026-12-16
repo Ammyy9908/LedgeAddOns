@@ -1,0 +1,38 @@
+{
+    "id": "convert",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Convert",
+    "summary": "Turn pictures into JPEG, PNG, HEIC or PDF",
+    "description": "Choose Send with Convert on pictures on the shelf, then JPEG, PNG, HEIC or PDF. The converted files come back on the shelf, and the originals aren't changed. Several pictures make one PDF with a page each. It all happens on this Mac. The Ledge iPhone app has Convert too, with no Mac needed.",
+    "author": "Sumit",
+    "capabilities": [
+        "shared-files",
+        "shelf-add",
+        "hud"
+    ],
+    "surfaces": [
+        "share-target"
+    ],
+    "platforms": [
+        "mac",
+        "iphone"
+    ],
+    "kit": {
+        "minAPI": "0.20.0"
+    },
+    "executable": "Convert",
+    "icon": "Assets/Icon.png",
+    "category": "Files",
+    "keywords": [
+        "convert",
+        "heic",
+        "jpg",
+        "jpeg",
+        "png",
+        "pdf",
+        "format",
+        "photo",
+        "iphone"
+    ]
+}

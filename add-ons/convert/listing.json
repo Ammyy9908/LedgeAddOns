@@ -1,0 +1,10 @@
+{
+    "developer": "Sumit",
+    "category": "Files",
+    "availability": "Free · Mac and iPhone · macOS 14 or later",
+    "description": "Turn pictures into the format you need without opening an editor. On the Mac, choose Send with Convert on pictures on the shelf, then To JPEG, To PNG, To HEIC or To PDF; the new files come back on the shelf and the originals aren't changed. JPEG opens anywhere and puts see-through parts on white, PNG keeps transparency, HEIC is smallest on Apple devices, and PDF puts every picture on a page of its own in one document. On the iPhone, open Add-ons, then Convert, choose photos and a format, and share the result; it works with no Mac and no pairing. Nothing is uploaded.",
+    "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+    "screenshots": [
+        "Store/Convert.png"
+    ]
+}
