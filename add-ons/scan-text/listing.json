@@ -1,0 +1,10 @@
+{
+    "developer": "Sumit",
+    "category": "Productivity",
+    "availability": "Free · Mac and iPhone · macOS 14 or later",
+    "description": "Get the text out of a photo, a screenshot or a scanned page without retyping it. On the Mac, choose Send with Scan Text and then Copy the Text on a picture on the shelf: the text goes on the clipboard line by line, and the notch says how many words. On the iPhone, open Add-ons, then Scan Text, and choose a photo or take one: the text shows ready to edit, copy or share, and it works with no Mac and no pairing. Vision reads the text on the device in many languages, and nothing is uploaded. Handwriting works when it's neat. The picture shows the tool's real output from a sample note.",
+    "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+    "screenshots": [
+        "Store/Scan.png"
+    ]
+}

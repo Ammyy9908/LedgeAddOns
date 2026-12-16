@@ -1,0 +1,37 @@
+{
+    "id": "scan-text",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Scan Text",
+    "summary": "Copy the text in a picture",
+    "description": "Choose Send with Scan Text on a picture on the shelf and the text in it goes on the clipboard, line by line. Vision reads it on this Mac; nothing is uploaded. The Ledge iPhone app has Scan Text too, for photos and the camera, with no Mac needed.",
+    "author": "Sumit",
+    "capabilities": [
+        "shared-files",
+        "clipboard-write",
+        "hud"
+    ],
+    "surfaces": [
+        "share-target"
+    ],
+    "platforms": [
+        "mac",
+        "iphone"
+    ],
+    "kit": {
+        "minAPI": "0.20.0"
+    },
+    "executable": "ScanText",
+    "icon": "Assets/Icon.png",
+    "category": "Productivity",
+    "keywords": [
+        "ocr",
+        "text",
+        "scan",
+        "recognize",
+        "photo",
+        "screenshot",
+        "copy",
+        "iphone"
+    ]
+}
