@@ -74,6 +74,8 @@ NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 RELEASE_VERSION = re.compile(r"\d+\.\d+\.\d+")
 CATEGORIES = {"AI", "Productivity", "Media", "Capture", "Files", "System"}
 IPHONE_GROUPS = {"mac-controls", "focus", "glance", "notes"}
+# Where an add-on works. The iPhone half of a "mac" + "iphone" add-on is built into the Ledge iPhone app.
+PLATFORMS = {"mac", "iphone"}
 
 
 def check_manifest_v2(manifest, say):
@@ -112,6 +114,10 @@ def check_manifest_v2(manifest, say):
             say("an add-on with the terminal capability can't show on iPhone")
     elif "iphone" in manifest:
         say("iphone needs the iphone surface in surfaces")
+    platforms = manifest.get("platforms", ["mac"])
+    if not isinstance(platforms, list) or "mac" not in platforms or not set(platforms) <= PLATFORMS \
+            or len(set(platforms)) != len(platforms):
+        say("platforms must list \"mac\", and may add \"iphone\"")
     keywords = manifest.get("keywords", [])
     if not isinstance(keywords, list) or len(keywords) > 20 or any(len(str(k)) > 40 for k in keywords):
         say("keywords: at most 20, each at most 40 characters")

@@ -1,0 +1,10 @@
+{
+    "developer": "Sumit",
+    "category": "Media",
+    "availability": "Free · Mac and iPhone · macOS 14 or later",
+    "description": "Lift a person, a pet or an object out of a photo, onto a transparent background. On the Mac, choose Send with Cut Out and then Lift the Subject on a picture on the shelf: the cut-out comes back on the shelf as a PNG, named after the photo, and the original isn't changed. On the iPhone, open Add-ons, then Cut Out, and choose a photo or take one, then copy or share the result, including to your Mac; it works with no Mac and no pairing. Vision does it on the device and nothing is uploaded. Pictures without a clear subject, such as a landscape, give nothing to lift. The picture shows the tool's real output from one of macOS's sample photos.",
+    "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+    "screenshots": [
+        "Store/CutOut.png"
+    ]
+}
