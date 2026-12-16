@@ -38,17 +38,6 @@ public struct AgentUsage: Codable, Equatable, Sendable {
         }.max { $0.usedPercent < $1.usedPercent }
     }
 
-    /// Codex's `token_count` event: `rate_limits` with a `primary` and a `secondary` window.
-    public static func codex(_ payload: [String: Any]) -> AgentUsage? {
-        guard let limits = payload["rate_limits"] as? [String: Any] else { return nil }
-        let windows = ["primary", "secondary"].compactMap { key -> Window? in
-            guard let window = limits[key] as? [String: Any], let used = number(window["used_percent"]) else { return nil }
-            return Window(usedPercent: used, minutes: number(window["window_minutes"]).map(Int.init),
-                          resetsAt: number(window["resets_at"]).map(Date.init(timeIntervalSince1970:)))
-        }
-        return windows.isEmpty ? nil : AgentUsage(windows: windows, plan: limits["plan_type"] as? String)
-    }
-
     /// Claude Code's status line input: `rate_limits` with `five_hour` and `seven_day`, for subscribers only.
     public static func claude(_ status: [String: Any]) -> AgentUsage? {
         guard let limits = status["rate_limits"] as? [String: Any] else { return nil }

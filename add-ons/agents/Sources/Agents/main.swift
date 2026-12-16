@@ -22,23 +22,16 @@ actor Agents {
     private var socketPath: String?
     private var connected = false
     private var approvals = true
-    /// Shows Codex's sessions, read from its session logs.
-    private var codex = true
-    private let codexWatcher = CodexWatcher()
-    /// Shows Cursor's agent sessions, read from its transcripts.
-    private var cursor = true
-    private let cursorWatcher = CursorWatcher()
     private var asking = false
     private var problem: String?
     private var ticker: Task<Void, Never>?
-    private var codexTicker: Task<Void, Never>?
     /// The session the page shows, once the person picked one; otherwise the latest.
     private var focused: String?
     private var showingAll = false
     private var showingUsage = false
     /// The agent whose ring was pressed, for its limits in full.
     private var usageDetail: String?
-    /// How much of each agent's plan is used, by "claude" and "codex", as they last said.
+    /// How much of Claude Code's plan is used, by "claude", as it last said.
     private var usage: [String: AgentUsage] = [:]
     private var usageFile: URL?
     /// Whether Claude Code's status line is Ledge's, so it passes on the plan's usage.
@@ -64,8 +57,6 @@ actor Agents {
     func start() async {
         Task { for await job in sessionJobs { Task { await job() } } }
         approvals = (try? await LedgeHost.value(Bool.self, forKey: "approvals")) ?? true
-        codex = (try? await LedgeHost.value(Bool.self, forKey: "codex")) ?? true
-        cursor = (try? await LedgeHost.value(Bool.self, forKey: "cursor")) ?? true
         prefs = await Prefs.load()
         alerts = (try? await LedgeHost.value(UsageAlerts.self, forKey: "usageAlerts")) ?? UsageAlerts()
         do {
@@ -79,10 +70,11 @@ actor Agents {
         readSettings()
         usageFile = try? await LedgeHost.dataFolder().appendingPathComponent("usage.json")
         if let usageFile, let data = try? Data(contentsOf: usageFile) { usage = (try? JSONDecoder().decode([String: AgentUsage].self, from: data)) ?? [:] }
-        if codex, let latest = codexWatcher.latestUsage() { setUsage("codex", latest) }
         boardFile = try? await LedgeHost.dataFolder().appendingPathComponent("sessions.json")
         if let boardFile, let data = try? Data(contentsOf: boardFile), let saved = try? JSONDecoder().decode(SessionBoard.self, from: data) {
             board = saved
+            // Before 0.4.0 it also followed other agents, as "<agent>:<id>"; Claude Code's ids have no colon.
+            for id in board.sessions.keys where id.contains(":") { board.remove(id) }
         }
         show()
         ticker = Task {
@@ -91,18 +83,10 @@ actor Agents {
                 self.tick()
             }
         }
-        codexTicker = Task {
-            while !Task.isCancelled {
-                self.readCodex()
-                self.readCursor()
-                try? await Task.sleep(for: .seconds(1))
-            }
-        }
     }
 
     func stop() {
         ticker?.cancel()
-        codexTicker?.cancel()
         server?.stop()
         server = nil
     }
@@ -163,7 +147,7 @@ actor Agents {
     }
 
     private func text(_ alert: UsageAlerts.Alert) -> String {
-        let names = ["claude": "Claude Code", "codex": "Codex"]
+        let names = ["claude": "Claude Code"]
         switch alert {
         case let .low(agent, window):
             let used = Int(window.usedPercent.rounded())
@@ -185,39 +169,6 @@ actor Agents {
         }
         turnStarted = turnStarted.filter { board.sessions[$0.key] != nil }
         if finished { FinishSound.play(prefs.finishSound) }
-    }
-
-    // MARK: Codex
-
-    /// What Codex's session logs gained since the last look.
-    private func readCodex() {
-        guard codex else { return }
-        let batch = codexWatcher.poll()
-        for id in batch.fresh { board.remove(id) }
-        // A log read from its start replays old turns: no sound for those.
-        let before = batch.fresh.isEmpty ? board.sessions : [:]
-        var changed = !batch.fresh.isEmpty
-        for (session, record) in batch.records {
-            if let payload = record["payload"] as? [String: Any], payload["type"] as? String == "token_count",
-               let new = AgentUsage.codex(payload) { setUsage("codex", new) }
-            if board.applyCodex(record, session: session) { changed = true }
-        }
-        if changed, batch.fresh.isEmpty { noticeTurns(from: before) }
-        if changed { show() }
-    }
-
-    /// What Cursor's agent transcripts gained since the last look.
-    private func readCursor() {
-        guard cursor else { return }
-        let batch = cursorWatcher.poll()
-        for id in batch.fresh { board.remove(id) }
-        let before = batch.fresh.isEmpty ? board.sessions : [:]
-        var changed = !batch.fresh.isEmpty
-        for entry in batch.records where board.applyCursor(entry.record, session: entry.session, folder: entry.folder, at: entry.date) {
-            changed = true
-        }
-        if changed, batch.fresh.isEmpty { noticeTurns(from: before) }
-        if changed { show() }
     }
 
     // MARK: Hooks
@@ -294,7 +245,7 @@ actor Agents {
             try? await LedgeHost.openSettings()
             return
         case (Surface.notchPage, "sessions", .pressed) where event.item == nil:
-            // Sessions again, while it's showing, lists every session.
+            // From the session card's button, every session; from Usage, back to the sessions.
             showingAll = !showingUsage && board.sessions.count > 1
             showingUsage = false
             usageDetail = nil
@@ -309,20 +260,12 @@ actor Agents {
             usageDetail = nil
         case (Surface.settingsPage, "previewLow", .pressed):
             let used = Double(prefs.warnAt) ?? 90
-            raise(text(.low(agent: "codex", window: .init(usedPercent: used, minutes: 10_080, resetsAt: nil))))
+            raise(text(.low(agent: "claude", window: .init(usedPercent: used, minutes: 10_080, resetsAt: nil))))
         case (Surface.settingsPage, "previewReset", .pressed):
-            raise(text(.reset(agent: "codex", limit: "Weekly")))
+            raise(text(.reset(agent: "claude", limit: "Weekly")))
         case (Surface.notchPage, "sessions", .pressed):
             focused = event.item
             showingAll = false
-        case (Surface.settingsPage, "codex", .toggled(let on)):
-            codex = on
-            try? await LedgeHost.set(on, forKey: "codex")
-            if !on { for session in board.sorted where session.agent == .codex { board.remove(session.id) } }
-        case (Surface.settingsPage, "cursor", .toggled(let on)):
-            cursor = on
-            try? await LedgeHost.set(on, forKey: "cursor")
-            if !on { for session in board.sorted where session.agent == .cursor { board.remove(session.id) } }
         case (Surface.settingsPage, "approvals", .toggled(let on)):
             approvals = on
             try? await LedgeHost.set(on, forKey: "approvals")
@@ -357,13 +300,13 @@ actor Agents {
     private func widget() -> Widget {
         let rows: [WidgetNode] = board.sorted.prefix(3).map { session in
             .vstack(spacing: 2, children: [
-                .hstack(spacing: 6, children: [.text("\(session.agent.name) · \(session.folder)", style: .body), .spacer,
+                .hstack(spacing: 6, children: [.text(session.folder, style: .body), .spacer,
                                                .text(Self.status(session.state), style: .caption)]),
                 .text(String(session.step.prefix(60)), style: .secondary),
             ])
         }
         let content: WidgetNode = rows.isEmpty
-            ? .text("No sessions yet. Connect Claude Code or Codex in Settings.", style: .secondary)
+            ? .text("No sessions yet. Connect Claude Code in Settings.", style: .secondary)
             : .vstack(spacing: 8, children: rows)
         return Widget("agents", title: "Agents", symbol: "sparkle", content: content, compactContent: rows.first)
     }
@@ -410,16 +353,13 @@ actor Agents {
         return list
     }
 
-    /// The gear opens the add-on's settings; Sessions and Usage switch the page between the two views.
-    /// Always the same three, LedgeKit's most.
+    /// The gear opens the add-on's settings.
     private static let settingsAction = PageAction("settings", symbol: "gearshape", label: "Agents Settings", tint: .blue)
 
+    /// One button switches the page to the other view, then the gear: beside the camera the header has room for two.
     private func actions(usage: Bool) -> [PageAction] {
-        // Three at most fit the header. With more than one session, Sessions again lists them all.
-        // Each in its own colour, the gear last, at the right edge.
-        [PageAction("sessions", symbol: "checklist", label: board.sessions.count > 1 && !usage ? "All sessions" : "Sessions",
-                    selected: !usage, tint: .orange),
-         PageAction("usage", symbol: "gauge.with.dots.needle.50percent", label: "Usage", selected: usage, tint: .green),
+        [usage ? PageAction("sessions", symbol: "checklist", label: "Sessions", tint: .orange)
+               : PageAction("usage", symbol: "gauge.with.dots.needle.50percent", label: "Usage", tint: .green),
          Self.settingsAction]
     }
 
@@ -433,7 +373,7 @@ actor Agents {
             return PageScreen("all", depth: 1, title: "Sessions", back: true, content: .list(id: "sessions", rows:
                 board.sorted.prefix(Surface.maximumListRows).map { session in
                     ListRow(String(session.id.prefix(64)), title: String(session.folder.prefix(60)),
-                            subtitle: String("\(session.agent.name) · \(session.step)".prefix(80)),
+                            subtitle: String(session.step.prefix(80)),
                             detail: session.added + session.removed > 0 ? "+\(session.added) −\(session.removed)" : nil,
                             symbol: Self.symbol(session.state))
                 }))
@@ -445,7 +385,7 @@ actor Agents {
             }
             guard !tiles.isEmpty else {
                 return PageScreen("main", actions: actions(usage: false),
-                                  content: .empty(symbol: "sparkle", title: "No sessions", detail: "Start Claude Code, Codex or Cursor and it shows here"))
+                                  content: .empty(symbol: "sparkle", title: "No sessions", detail: "Start Claude Code and it shows here"))
             }
             return PageScreen("main", actions: actions(usage: false),
                               content: .vstack(spacing: 10, children: [
@@ -454,15 +394,13 @@ actor Agents {
                                         style: .secondary),
                               ]))
         }
-        // The agent, then what it's doing and what you asked.
-        let picture: PageNode = session.agent == .claude
-            ? .image(Mascot.png, size: 24, motion: session.state == .working ? .shake : nil)
-            : Self.image(session).map { .image($0, size: 22, motion: nil) } ?? .symbol("chevron.left.forwardslash.chevron.right", size: 18)
-        let header = PageNode.hstack(spacing: 8, children: [
-            picture, .text(session.agent.name, style: .title),
+        // The agent, then what it's doing and what you asked; with more than one session, a button for them all.
+        var header: [PageNode] = [
+            .image(Mascot.png, size: 24, motion: session.state == .working ? .shake : nil), .text("Claude", style: .title),
             .label(PageLabel(Self.status(session.state), symbol: "circle.fill", tint: Self.tint(session.state), style: .caption)),
             .text(session.prompt ?? session.folder, style: .secondary), .spacer,
-        ])
+        ]
+        if board.sessions.count > 1 { header.append(.button(id: "sessions", title: "All \(board.sessions.count)", symbol: "checklist")) }
         let steps = PageNode.vstack(spacing: 6, children: session.steps.suffix(3).map { step in
             .label(PageLabel(step.text, symbol: step.done ? "checkmark" : "play.fill", tint: .orange, tintsText: false))
         })
@@ -475,7 +413,7 @@ actor Agents {
         }
         // No title or caption: beside the camera the header has room for only a word, and the folder reads better here.
         return PageScreen("main", actions: actions(usage: false),
-                          content: .vstack(spacing: 12, children: [header, .hstack(spacing: 16, children: columns)]))
+                          content: .vstack(spacing: 12, children: [.hstack(spacing: 8, children: header), .hstack(spacing: 16, children: columns)]))
     }
 
     /// A ring for each agent: how much is left (or used) of the limit the settings pick, and when it resets.
@@ -487,20 +425,11 @@ actor Agents {
             : relaysUsage ? "Claude Code reports usage after your next prompt."
             : otherStatusLine ? "Claude Code gives usage only to your own status line."
             : "Reconnect Claude Code in Settings to see its usage."
-        var agents: [UsageAgent] = [
+        return [
             ("claude", "Claude Code", AgentIcons.png("Claude") ?? Mascot.png, nil,
              !connected ? "Connect in Settings" : relaysUsage ? "After your next prompt"
                 : otherStatusLine ? "Uses your status line" : "Reconnect in Settings", claudeWhy),
         ]
-        if codex {
-            agents.append(("codex", "Codex", Self.codexIcon, "chevron.left.forwardslash.chevron.right", "After Codex runs",
-                           "Codex reports its limits as it runs. Start Codex."))
-        }
-        if cursor, let icon = AgentIcons.png("Cursor") {
-            agents.append(("cursor", "Cursor", icon, nil, "Not reported",
-                           "Cursor keeps its limits online, not on this Mac."))
-        }
-        return agents
     }
 
     private func usageScreen() -> PageScreen {
@@ -589,27 +518,14 @@ actor Agents {
         ]))
     }
 
-    /// Codex's own app icon, else ChatGPT's, which comes with Codex's desktop app; nil when neither is installed.
-    private static var codexIcon: Data? { AgentIcons.png("Codex") ?? AgentIcons.png("ChatGPT") }
+    /// Claude's mascot stands for its sessions beside the notch.
+    private static func image(_ session: AgentSession) -> Data? { Mascot.png }
 
-    /// Claude's mascot stands for its sessions beside the notch; Codex's and Cursor's use their apps' icons, else the add-on's.
-    private static func image(_ session: AgentSession) -> Data? {
-        switch session.agent {
-        case .claude: Mascot.png
-        case .codex: codexIcon
-        case .cursor: AgentIcons.png("Cursor")
-        }
-    }
-
-    /// The coding agents installed on this Mac, with their apps' icons.
+    /// Claude, with its app's icon, when it's installed on this Mac.
     private static var installedAgents: [(name: String, icon: Data)] {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let claude = AgentIcons.png("Claude") ?? (FileManager.default.fileExists(atPath: home + "/.claude") ? Mascot.png : nil)
-        let candidates: [(String, Data?)] = [
-            ("Claude", claude), ("Codex", codexIcon), ("Cursor", AgentIcons.png("Cursor")),
-            ("Antigravity", AgentIcons.png("Antigravity IDE") ?? AgentIcons.png("Antigravity")), ("OpenCode", AgentIcons.png("OpenCode")),
-        ]
-        return candidates.compactMap { name, icon in icon.map { (name, $0) } }
+        return claude.map { [("Claude", $0)] } ?? []
     }
 
     private static func status(_ state: AgentSession.State) -> String {
@@ -645,7 +561,6 @@ actor Agents {
     /// Laid out as how it behaves, then each agent, then usage.
     private func settingsPage() -> SettingsPage {
         let sounds = [SettingsRow.Option("none", "None")] + FinishSound.names.map { SettingsRow.Option($0, $0) }
-        let plan = usage["codex"]?.plan.map { " · \($0.capitalized)" } ?? ""
         return SettingsPage([
             SettingsSection("settings", title: "Settings", rows: [
                 .toggle("approvals", "Answer agents from the notch",
@@ -660,14 +575,10 @@ actor Agents {
                         detail: "Plays when an agent's turn is done, so you can look away.", options: sounds, selected: prefs.finishSound),
             ]),
             SettingsSection("agents", title: "Agents",
-                            footer: "Connecting Claude Code adds Ledge's hooks to ~/.claude/settings.json and keeps the rest of it. Where you have no status line, it adds one that shows nothing and passes your plan's usage to Ledge. The file as it was is saved beside it as settings.json.ledge-backup. Codex is read from its session logs in ~/.codex/sessions, and nothing in Codex changes. Nothing leaves this Mac.",
+                            footer: "Connecting Claude Code adds Ledge's hooks to ~/.claude/settings.json and keeps the rest of it. Where you have no status line, it adds one that shows nothing and passes your plan's usage to Ledge. The file as it was is saved beside it as settings.json.ledge-backup. Nothing leaves this Mac.",
                             rows: [
                                 connected ? .button("disconnect", "Disconnect", detail: "Claude Code · Connected", destructive: true)
                                     : .button("connect", "Connect", detail: "Claude Code · Not connected"),
-                                .toggle("codex", "Codex\(codex ? plan : "")", detail: "Follows Codex in the terminal and the desktop app.", isOn: codex),
-                                .toggle("cursor", "Cursor", detail: "Follows Agent mode in Cursor, from its transcripts in ~/.cursor/projects.", isOn: cursor),
-                                .value("antigravity", "Antigravity", AgentIcons.png("Antigravity IDE") == nil ? "Not installed" : "Not followed yet"),
-                                .value("opencode", "OpenCode", AgentIcons.png("OpenCode") == nil ? "Not installed" : "Not followed yet"),
                             ]),
             SettingsSection("usage", title: "Usage", rows: [
                 .toggle("showLeft", "Show what is left", detail: "Rings and alerts show what is left instead of what is used.",
@@ -683,7 +594,7 @@ actor Agents {
                 .button("previewLow", "Running low", detail: "Preview alerts"),
                 .button("previewReset", "Back to full", detail: "Preview alerts"),
             ]),
-        ], keywords: ["claude", "claude code", "codex", "agents", "coding", "hooks", "permission", "usage", "limit", "ai"])
+        ], keywords: ["claude", "claude code", "agents", "coding", "hooks", "permission", "usage", "limit", "ai"])
     }
 }
 
