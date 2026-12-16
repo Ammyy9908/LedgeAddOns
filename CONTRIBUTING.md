@@ -13,6 +13,9 @@ known. `python3 scripts/validate.py` runs the same checks on your machine.
 - Say what your add-on needs with the optional manifest v2 fields: `kit.minAPI` (the LedgeKit API level, such as
   `0.4.0`), `minLedge`, `minMacOS`, plus `category`, `creator`, `source` and `keywords`. The Store build copies the
   requirements into the catalog, so Ledge can tell people before they install.
+- `platforms` says where an add-on works: `["mac"]` when it's left out, or `["mac", "iphone"]` for one the Ledge
+  iPhone app also has built in, under the same id. iPhone apps can't download code, so the iPhone half ships in that
+  app; the Store marks such add-ons Mac and iPhone, and getting one on the iPhone turns on the built-in tool there.
 
 ## The short version
 

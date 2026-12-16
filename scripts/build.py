@@ -116,6 +116,7 @@ for addon_id, decision in decisions.items():
                     "version": manifest["version"], "architectures": ["arm64", "x86_64"],
                     "requires": validate.requirements(manifest),
                     "files": files, **({"styledIcon": styled_icon} if styled_icon else {}),
+                    **({"platforms": manifest["platforms"]} if "platforms" in manifest else {}),
                     **({"listing": listing} if listing is not None else {})})
 (dist / "catalog.json").write_text(json.dumps({"schemaVersion": 1, "sourceCommit": commit,
                                              "entries": entries}, indent=2) + "\n")
