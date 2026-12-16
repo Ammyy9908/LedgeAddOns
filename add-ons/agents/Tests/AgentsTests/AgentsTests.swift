@@ -136,50 +136,6 @@ private func json(_ data: Data) throws -> [String: Any] {
     #expect(Describe.lineChanges(tool: "MultiEdit", input: ["edits": [["old_string": "a", "new_string": "b"], ["old_string": "", "new_string": "c"]]]) == (2, 1))
 }
 
-@Suite struct CodexLogTests {
-    private func record(_ type: String, _ payload: [String: Any], at time: String = "2026-11-24T10:00:00.000Z") -> [String: Any] {
-        ["timestamp": time, "type": type, "payload": payload]
-    }
-
-    @Test func desktopExecCommandsAndPatchesBecomeSteps() {
-        let run = CodexLog.call(["call_id": "a", "name": "exec", "input": #"const r = await tools.exec_command({cmd:"swift build --product Ledge", yield_time_ms: 1000});"#])
-        #expect(run?.step == "Running swift build --product Ledge")
-        #expect(run?.card?.kind == .command)
-        let patch = CodexLog.call(["call_id": "b", "name": "exec",
-                                   "input": #"await tools.apply_patch("*** Begin Patch\n*** Update File: /x/Sources/Hero.swift\n@@\n-old\n+new\n+more\n*** End Patch");"#])
-        #expect(patch?.step == "Editing Hero.swift")
-        #expect(patch?.added == 2 && patch?.removed == 1)
-        #expect(patch?.card?.detail == "+2 −1")
-    }
-
-    @Test func cliCallsAndQuestions() {
-        let shell = CodexLog.call(["call_id": "c", "name": "shell", "arguments": #"{"command":["bash","-lc","ls -la"]}"#])
-        #expect(shell?.done == "Run ls -la")
-        #expect(CodexLog.call(["call_id": "d", "name": "request_user_input_async", "arguments": "{}"])?.asks == true)
-        #expect(CodexLog.call(["call_id": "e", "name": "js", "namespace": "mcp__cua_repl", "arguments": #"{"title":"Open Settings"}"#])?.step == "Open Settings")
-        #expect(CodexLog.call(["name": "shell"]) == nil)
-    }
-
-    @Test func aTurnGoesFromWorkingToDone() {
-        var board = SessionBoard()
-        board.applyCodex(record("session_meta", ["cwd": "/Users/me/ledge"]), session: "codex:1")
-        board.applyCodex(record("event_msg", ["type": "task_started"]), session: "codex:1")
-        board.applyCodex(record("response_item", ["type": "custom_tool_call", "call_id": "a", "name": "exec",
-                                                  "input": #"tools.exec_command({cmd:"make"})"#]), session: "codex:1")
-        var session = board.sessions["codex:1"]
-        #expect(session?.agent == .codex && session?.folder == "ledge" && session?.state == .working)
-        #expect(session?.steps.map(\.done) == [false])
-        board.applyCodex(record("response_item", ["type": "custom_tool_call_output", "call_id": "a"]), session: "codex:1")
-        board.applyCodex(record("event_msg", ["type": "task_complete"], at: "2026-11-24T10:01:00.000Z"), session: "codex:1")
-        session = board.sessions["codex:1"]
-        #expect(session?.state == .done && session?.steps.map(\.done) == [true] && session?.card?.finished != nil)
-        #expect(session?.updated == CodexLog.date("2026-11-24T10:01:00.000Z"))
-        // Records it doesn't use change nothing.
-        let changed = board.applyCodex(record("event_msg", ["type": "token_count"]), session: "codex:1")
-        #expect(!changed)
-    }
-}
-
 @Test func theStatusLineIsAddedOnlyWhereThereIsNoneAndTakenOutOnlyIfOurs() throws {
     let connected = try ClaudeHooks.connect(nil, command: command)
     #expect(ClaudeHooks.relaysUsage(connected))
@@ -190,11 +146,7 @@ private func json(_ data: Data) throws -> [String: Any] {
     #expect((try json(ClaudeHooks.disconnect(kept))["statusLine"] as? [String: Any])?["command"] as? String == "~/bin/line")
 }
 
-@Test func usageReadsBothAgentsAndAPassedResetCountsAsUnused() throws {
-    let codex = try #require(AgentUsage.codex(["rate_limits": [
-        "primary": ["used_percent": 95.0, "window_minutes": 10080, "resets_at": 1_795_760_379],
-        "secondary": NSNull(), "plan_type": "plus"]]))
-    #expect(codex.windows.count == 1 && codex.plan == "plus" && codex.windows[0].name == "Weekly")
+@Test func usageReadsClaudeCodesStatusLineAndAPassedResetCountsAsUnused() throws {
     let claude = try #require(AgentUsage.claude(["rate_limits": [
         "five_hour": ["used_percentage": 40, "resets_at": 1_000],
         "seven_day": ["used_percentage": 70, "resets_at": 2_000]]]))
@@ -216,9 +168,6 @@ private func json(_ data: Data) throws -> [String: Any] {
     #expect(board.sessions["s"]?.prompt == "fix the notch")
     board.apply(["session_id": "s", "hook_event_name": "Stop", "last_assistant_message": "Done.\nIt works."])
     #expect(board.sessions["s"]?.message == "Done. It works.")
-    board.applyCodex(["type": "event_msg", "payload": ["type": "user_message", "message": "add tests"]], session: "codex:2")
-    board.applyCodex(["type": "event_msg", "payload": ["type": "agent_message", "message": "Adding them now"]], session: "codex:2")
-    #expect(board.sessions["codex:2"]?.prompt == "add tests" && board.sessions["codex:2"]?.message == "Adding them now")
     #expect(SessionBoard.line(String(repeating: "a", count: 10), limit: 5) == "aaaa…")
 }
 
@@ -226,14 +175,14 @@ private func json(_ data: Data) throws -> [String: Any] {
     var alerts = UsageAlerts()
     let reset = Date(timeIntervalSince1970: 1_000)
     func usage(_ used: Double, _ resets: Date) -> AgentUsage { AgentUsage(windows: [.init(usedPercent: used, minutes: 10_080, resetsAt: resets)]) }
-    #expect(alerts.update(agent: "codex", usage: usage(50, reset), threshold: 90).isEmpty)
-    #expect(alerts.update(agent: "codex", usage: usage(95, reset), threshold: 90).count == 1)
-    #expect(alerts.update(agent: "codex", usage: usage(96, reset), threshold: 90).isEmpty)
+    #expect(alerts.update(agent: "claude", usage: usage(50, reset), threshold: 90).isEmpty)
+    #expect(alerts.update(agent: "claude", usage: usage(95, reset), threshold: 90).count == 1)
+    #expect(alerts.update(agent: "claude", usage: usage(96, reset), threshold: 90).isEmpty)
     #expect(alerts.resets(now: Date(timeIntervalSince1970: 500)).isEmpty)
-    #expect(alerts.resets(now: Date(timeIntervalSince1970: 2_000)) == [.reset(agent: "codex", limit: "Weekly")])
+    #expect(alerts.resets(now: Date(timeIntervalSince1970: 2_000)) == [.reset(agent: "claude", limit: "Weekly")])
     // Low again in a new window, then that window resets with fresh usage.
-    #expect(alerts.update(agent: "codex", usage: usage(92, Date(timeIntervalSince1970: 9_000)), threshold: 90).count == 1)
-    #expect(alerts.update(agent: "codex", usage: usage(3, Date(timeIntervalSince1970: 20_000)), threshold: 90) == [.reset(agent: "codex", limit: "Weekly")])
+    #expect(alerts.update(agent: "claude", usage: usage(92, Date(timeIntervalSince1970: 9_000)), threshold: 90).count == 1)
+    #expect(alerts.update(agent: "claude", usage: usage(3, Date(timeIntervalSince1970: 20_000)), threshold: 90) == [.reset(agent: "claude", limit: "Weekly")])
 }
 
 @Test func aPromptLosesClaudeCodesReminders() {
@@ -243,18 +192,19 @@ private func json(_ data: Data) throws -> [String: Any] {
     #expect(board.sessions["s"]?.prompt == "match the old settings")
 }
 
-@Test func aCursorTurnGoesFromItsQueryThroughToolsToDone() {
+@Test func aPromptClaudeCodeWroteKeepsTheLastOneThePersonTyped() {
     var board = SessionBoard()
-    let at = Date(timeIntervalSince1970: 100)
-    func send(_ record: [String: Any]) { board.applyCursor(record, session: "cursor:1", folder: "droplet", at: at) }
-    send(["role": "user", "message": ["content": [["type": "text", "text": "<timestamp>Sun</timestamp>\n<user_query>fix the wave</user_query>"]]]])
-    send(["role": "assistant", "message": ["content": [["type": "text", "text": "Looking at it."],
-                                                       ["type": "tool_use", "name": "Read", "input": ["path": "/a/Wave.swift"]]]]])
-    var session = board.sessions["cursor:1"]
-    #expect(session?.agent == .cursor && session?.prompt == "fix the wave" && session?.message == "Looking at it.")
-    #expect(session?.state == .working && session?.steps.count == 1 && session?.steps[0].done == false)
-    send(["type": "turn_ended", "status": "success"])
-    session = board.sessions["cursor:1"]
-    #expect(session?.state == .done && session?.steps[0].done == true)
-    #expect(SessionBoard.cursorFolder("Users-sam-code-ledge") == "ledge")
+    func prompt(_ text: String) { board.apply(["session_id": "s", "hook_event_name": "UserPromptSubmit", "prompt": text]) }
+    for written in ["<task-notification> <task-id>b1</task-id>", "<command-name>/clear</command-name>",
+                    "  <bash-input>ls</bash-input>", "<local-command-stdout>ok</local-command-stdout>"] {
+        prompt(written)
+        #expect(board.sessions["s"]?.prompt == nil)
+    }
+    prompt("fix the header")
+    prompt("<task-notification>\n<task-id>b2</task-id>\n</task-notification>")
+    #expect(board.sessions["s"]?.prompt == "fix the header")
+    #expect(board.sessions["s"]?.state == .working)
+    // A prompt that only mentions a tag is the person's.
+    prompt("why does <div> wrap?")
+    #expect(board.sessions["s"]?.prompt == "why does <div> wrap?")
 }

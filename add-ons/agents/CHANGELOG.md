@@ -2,6 +2,14 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.4.0
+
+- Follows Claude Code only, for now: Codex and Cursor sessions, their usage rings and their settings are gone.
+- The page's header has two buttons, Usage (or Sessions, from Usage) and the gear, which fit beside the camera
+  instead of overlapping. With more than one session, **All** on the session's card lists them.
+- What Claude Code writes as a prompt, like a background task's notification or a command's output, no longer shows
+  as what you asked: the session keeps the last prompt you typed, or its folder.
+
 ## 0.3.1
 
 - Nothing changes in how it works: its code comments now describe it in Ledge's own terms.

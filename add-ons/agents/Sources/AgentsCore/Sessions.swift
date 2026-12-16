@@ -1,18 +1,7 @@
 import Foundation
 
-/// One coding agent's session: Claude Code's as its hooks describe it, Codex's as its session log does.
+/// One Claude Code session, as its hooks describe it.
 public struct AgentSession: Equatable, Sendable, Codable {
-    public enum Agent: String, Equatable, Sendable, Codable {
-        case claude, codex, cursor
-        public var name: String {
-            switch self {
-            case .claude: "Claude"
-            case .codex: "Codex"
-            case .cursor: "Cursor"
-            }
-        }
-    }
-
     public enum State: Equatable, Sendable, Codable {
         /// Started, no prompt yet.
         case ready
@@ -42,14 +31,6 @@ public struct AgentSession: Equatable, Sendable, Codable {
     public var prompt: String?
     /// What the agent last said: its reply, or its words between tools.
     public var message: String?
-    /// Nil for Claude Code, so boards saved before Codex came along still load.
-    var agentKind: Agent?
-
-    /// Which agent the session belongs to.
-    public var agent: Agent {
-        get { agentKind ?? .claude }
-        set { agentKind = newValue == .claude ? nil : newValue }
-    }
 }
 
 public struct Step: Equatable, Sendable, Codable {
@@ -99,7 +80,8 @@ public struct SessionBoard: Sendable, Codable {
         case "SessionStart":
             if session.state == .done { session.state = .ready; session.step = "Ready" }
         case "UserPromptSubmit":
-            session.prompt = Self.line(Self.typed(event["prompt"] as? String), limit: 200)
+            // A task notification or a command's output arrives as a prompt too: the last one the person typed stays.
+            session.prompt = Self.line(Self.typed(event["prompt"] as? String), limit: 200) ?? session.prompt
             session.message = nil
             session.state = .working
             session.step = "Thinking"
@@ -155,9 +137,12 @@ public struct SessionBoard: Sendable, Codable {
         sessions[id] = session
     }
 
-    /// What the person typed, without the `<system-reminder>` blocks Claude Code puts around a prompt.
+    /// What the person typed, without the `<system-reminder>` blocks Claude Code puts around a prompt. Nil for a
+    /// prompt Claude Code wrote, which starts with a tag: `<task-notification>`, `<command-name>`, `<bash-input>`.
     static func typed(_ prompt: String?) -> String? {
-        prompt?.replacingOccurrences(of: "<system-reminder>[\\s\\S]*?</system-reminder>", with: " ", options: .regularExpression)
+        guard let text = prompt?.replacingOccurrences(of: "<system-reminder>[\\s\\S]*?</system-reminder>", with: " ", options: .regularExpression)
+        else { return nil }
+        return text.range(of: "^\\s*<[A-Za-z][\\w-]*[ >]", options: .regularExpression) == nil ? text : nil
     }
 
     /// Text on one line, cut to `limit`; nil when there's nothing.
@@ -168,7 +153,7 @@ public struct SessionBoard: Sendable, Codable {
         return joined.count > limit ? String(joined.prefix(limit - 1)) + "…" : joined
     }
 
-    /// Forgets one session, before its log is read again from the start.
+    /// Forgets one session.
     public mutating func remove(_ id: String) { sessions[id] = nil }
 
     /// Forgets sessions that went quiet, such as ones whose terminal closed without a SessionEnd.
