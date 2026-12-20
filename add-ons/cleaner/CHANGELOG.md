@@ -2,6 +2,10 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.1.1
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.1.0
 
 - Uninstall an app with the files it left in your Library: choose it, drop it on Uninstall, or send it from the shelf.

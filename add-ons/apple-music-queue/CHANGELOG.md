@@ -2,6 +2,10 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.15.2
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.15.1
 
 - A new icon: Apple Music's note, drawn in your icon style in Ledges that support it.

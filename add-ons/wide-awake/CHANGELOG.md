@@ -2,6 +2,10 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.2.1
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.2.0
 
 - The page shows when a timer would end as you drag the tape ("until 4:19 PM"), and while it runs.

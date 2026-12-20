@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.1.0
 
 - Previews of an app's windows over its Dock icon: click to switch, or close or minimize from a card.

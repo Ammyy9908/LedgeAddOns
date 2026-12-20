@@ -2,6 +2,10 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.1.2
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.1.1
 
 - Shows its widget as a tile in the Ledge iPhone app's Droplets, under Mac controls.

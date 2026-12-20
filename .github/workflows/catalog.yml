@@ -35,21 +35,87 @@ jobs:
           name: catalog
           path: dist/
           if-no-files-found: error
-  publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  sign:
+    # Off until ADDON_DEVELOPER_ID is true. Pull requests never reach this job, so they never see signing secrets.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ADDON_DEVELOPER_ID == 'true'
     needs: build
+    runs-on: macos-26
+    timeout-minutes: 45
+    environment: addon-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalog
+          path: dist
+      - name: Import the Developer ID certificate and notary key
+        env:
+          DEVELOPER_ID_CERTIFICATE: ${{ secrets.DEVELOPER_ID_CERTIFICATE }}
+          DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+          NOTARY_API_KEY: ${{ secrets.NOTARY_API_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          missing=()
+          for name in DEVELOPER_ID_CERTIFICATE DEVELOPER_ID_CERTIFICATE_PASSWORD NOTARY_API_KEY NOTARY_KEY_ID NOTARY_ISSUER_ID; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::The addon-release environment is missing these secrets: ${missing[*]}"
+            exit 1
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password="$(openssl rand -hex 24)"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          printf '%s' "$DEVELOPER_ID_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$keychain" -f pkcs12 -P "$DEVELOPER_ID_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign >/dev/null
+          rm -f "$RUNNER_TEMP/developer-id.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity="$(security find-identity -v -p codesigning "$keychain" | awk -F'"' '/"Developer ID Application: / {print $2; exit}')"
+          if [ -z "$identity" ]; then
+            echo "::error::DEVELOPER_ID_CERTIFICATE holds no Developer ID Application certificate with its private key"
+            exit 1
+          fi
+          printf '%s\n' "$NOTARY_API_KEY" > "$RUNNER_TEMP/notary-key.p8"
+          echo "LEDGE_RELEASE_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "NOTARY_KEY_PATH=$RUNNER_TEMP/notary-key.p8" >> "$GITHUB_ENV"
+      - name: Sign and notarize catalog executables
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: python3 scripts/sign.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog-signed
+          path: dist/
+          if-no-files-found: error
+  publish:
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped')
+    needs: [build, sign]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: catalog
+          name: ${{ needs.sign.result == 'success' && 'catalog-signed' || 'catalog' }}
           path: dist
       - name: Publish reviewed commit
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           SOURCE_COMMIT: ${{ github.sha }}
+          SIGNED: ${{ needs.sign.result == 'success' }}
         run: |
-          gh release create "catalog-$SOURCE_COMMIT" dist/* --target "$SOURCE_COMMIT" --title "Add-on catalog $SOURCE_COMMIT" --notes "Built from reviewed main commit $SOURCE_COMMIT. Development artifacts are ad-hoc signed." --latest
+          if [ "$SIGNED" = "true" ]; then
+            notes="Built from reviewed main commit $SOURCE_COMMIT. Executables are Developer ID signed and notarized."
+          else
+            notes="Built from reviewed main commit $SOURCE_COMMIT. Development artifacts are ad-hoc signed."
+          fi
+          gh release create "catalog-$SOURCE_COMMIT" dist/* --target "$SOURCE_COMMIT" --title "Add-on catalog $SOURCE_COMMIT" --notes "$notes" --latest

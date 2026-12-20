@@ -2,6 +2,10 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.1.2
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.1.1
 
 - A new, colourful icon, drawn in your icon style (Default, Dark, Clear or Tinted) in Ledges that support it.

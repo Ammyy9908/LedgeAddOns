@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.2.0
 
 - Added a full 10 × 5 scientific keypad beside the number pad, orange operators, selected modes and a large right-aligned result.
