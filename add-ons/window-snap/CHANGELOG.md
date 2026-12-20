@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.1.0
 
 - Snap the front window to halves, quarters, thirds and two-thirds with ⌃⌥ (or ⌃⌥⌘) shortcuts; maximize, centre and restore.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.1.1
 
 - Build against the released LedgeKit 0.29.0. Nothing changes in how it works.

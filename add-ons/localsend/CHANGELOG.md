@@ -2,6 +2,10 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.1.2
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.1.1
 
 - Shows each transfer beside the notch while it runs: the device, how much has gone, and a progress ring, then how

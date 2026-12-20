@@ -2,6 +2,10 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.4.1
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.4.0
 
 - Follows Claude Code only, for now: Codex and Cursor sessions, their usage rings and their settings are gone.

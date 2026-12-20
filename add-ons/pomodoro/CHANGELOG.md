@@ -2,6 +2,10 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.1.2
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.1.1
 
 - Nothing changes in how it works: its code comments now describe it in Ledge's own terms.

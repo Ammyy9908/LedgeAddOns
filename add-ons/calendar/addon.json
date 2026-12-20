@@ -1,6 +1,6 @@
 {
     "id": "calendar",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "protocolVersion": 2,
     "name": "Calendar",
     "summary": "Your next meetings in the notch, with Join",

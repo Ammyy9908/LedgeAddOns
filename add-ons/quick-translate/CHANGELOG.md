@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.1.0
 
 - Translate selected text using Apple Translation on this Mac, in a floating card beside the selection.

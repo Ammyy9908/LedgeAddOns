@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.1.0
 
 - Fold the built-in screen up into its top edge as the MacBook lid closes, and back as it opens.

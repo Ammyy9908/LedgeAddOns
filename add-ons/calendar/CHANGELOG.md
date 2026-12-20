@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Store build signed with Developer ID and notarized.
+
 ## 0.1.0
 
 - Your next events in a widget, with a countdown and Join for Zoom, Google Meet, Teams, Webex and FaceTime links.

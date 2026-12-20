@@ -1,6 +1,6 @@
 {
     "id": "convert",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "protocolVersion": 2,
     "name": "Convert",
     "summary": "Turn pictures into JPEG, PNG, HEIC or PDF",

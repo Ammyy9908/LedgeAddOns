@@ -1,6 +1,6 @@
 {
     "id": "window-previews",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "protocolVersion": 2,
     "name": "Window Previews",
     "summary": "See and switch windows from the Dock or the keyboard",

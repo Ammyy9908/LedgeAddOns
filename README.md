@@ -60,9 +60,9 @@ Every catalog carries its source commit, and every file is referenced by a URL u
 by its hash. Pull request builds can't publish. A failed build doesn't replace the last release.
 
 Builds are ad-hoc signed development executables, not notarized releases. Installing asks people to trust native
-code. TLS and hashes protect transport and file integrity; they aren't an independent publisher signature. Public
-production distribution needs Developer ID signing, notarization and the host security milestones. Native
-add-ons aren't sandboxed.
+code. TLS and hashes protect transport and file integrity. Ledge also checks a Developer ID signature when a Store
+executable has one. The protected sign job stays off until `ADDON_DEVELOPER_ID` is true. Native add-ons aren't
+sandboxed.
 
 Repository owners must protect `main` and review workflow and script changes as carefully as add-on source. Never
 run unreviewed pull request code with signing or publishing secrets.
