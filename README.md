@@ -59,10 +59,10 @@ https://github.com/Ammyy9908/LedgeAddOns/releases/latest/download/catalog.json
 Every catalog carries its source commit, and every file is referenced by a URL under that commit's release and
 by its hash. Pull request builds can't publish. A failed build doesn't replace the last release.
 
-Builds are ad-hoc signed development executables, not notarized releases. Installing asks people to trust native
-code. TLS and hashes protect transport and file integrity. Ledge also checks a Developer ID signature when a Store
-executable has one. The protected sign job stays off until `ADDON_DEVELOPER_ID` is true. Native add-ons aren't
-sandboxed.
+Pull request builds stay ad-hoc and secret-free. After merge, the protected sign job Developer ID signs and
+notarizes each executable when `ADDON_DEVELOPER_ID` is true. Installing asks people to trust native code. TLS and
+hashes protect transport and file integrity. Ledge Store installs require that Developer ID signature. Native
+add-ons aren't sandboxed.
 
 Repository owners must protect `main` and review workflow and script changes as carefully as add-on source. Never
 run unreviewed pull request code with signing or publishing secrets.
