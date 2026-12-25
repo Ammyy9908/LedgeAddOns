@@ -8,6 +8,7 @@ Select text with the mouse in any app and a small bar appears beside it.
 | Copy | Copies the selected text. |
 | Search | Opens the selected text in your search engine, in your default browser. |
 | Translate | Opens Quick Translate's card. Shows when the Quick Translate add-on is on, which needs macOS 15. |
+| Rewrite | Opens a card that proofreads, shortens or rewords the text, then copies it or replaces the selection. Shows on macOS 26 or later with Apple Intelligence on, for languages Apple's model supports. |
 
 The bar closes when you type, scroll, click elsewhere or switch apps.
 
@@ -29,7 +30,7 @@ Ledge reads the selection and does what the buttons say; the add-on only chooses
 your Mac. While the bar is open Ledge notices that a key was pressed, to close it, but not which key.
 
 Password fields never show the bar, nor do selections over 4,000 characters. Search leaves out selections over 500
-characters. Selections made with the keyboard don't show the bar, and some apps don't let Ledge read what's selected.
+characters. Rewrite can get things wrong, so read the result before pressing Replace; on web pages it only copies. Selections made with the keyboard don't show the bar, and some apps don't let Ledge read what's selected.
 Text that could be a date, range, phone number or fraction isn't treated as a sum, so `100-20` gets no answer but
 `100 - 20` does. A comma always groups thousands.
 

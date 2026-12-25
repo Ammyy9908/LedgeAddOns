@@ -7,7 +7,7 @@ public struct SelectionBarModel: Sendable {
     public var problem: String?
 
     /// The order the bar shows its buttons in: the answer first, since it's only there when it's wanted.
-    static let order: [SelectionActions.Button] = [.calculate, .copy, .search, .translate]
+    static let order: [SelectionActions.Button] = [.calculate, .copy, .search, .translate, .rewrite]
 
     public init(preferences: SelectionActions = .init()) {
         self.preferences = preferences
@@ -46,6 +46,7 @@ public struct SelectionBarModel: Sendable {
                 toggle(.copy, "Copy", "Copies the selected text"),
                 toggle(.search, "Search", "Opens the selected text in your search engine"),
                 toggle(.translate, "Translate", "Shows when the Quick Translate add-on is on"),
+                toggle(.rewrite, "Rewrite", "Proofreads, shortens or rewords on your Mac. Needs macOS 26 with Apple Intelligence on"),
             ]),
             SettingsSection("search", title: "Search", footer: "Search sends the selected text to this search engine, only when you press it.", rows: [
                 .picker("searchEngine", "Search engine", options: SelectionActions.SearchEngine.allCases.map { .init($0.rawValue, Self.name($0)) },
@@ -60,7 +61,7 @@ public struct SelectionBarModel: Sendable {
                 .note("notice", problem), .button("retry", "Try again"),
             ]), at: 0)
         }
-        return SettingsPage(sections, keywords: ["selection", "selected text", "copy", "search", "translate", "calculate", "sum"])
+        return SettingsPage(sections, keywords: ["selection", "selected text", "copy", "search", "translate", "rewrite", "proofread", "calculate", "sum"])
     }
 
     static func name(_ engine: SelectionActions.SearchEngine) -> String {

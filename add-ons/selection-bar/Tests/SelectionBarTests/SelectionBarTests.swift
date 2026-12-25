@@ -8,7 +8,7 @@ private func settings(_ control: String, _ action: SurfaceEvent.Action) -> Surfa
 
 @Test func everyButtonStartsOnWithTheAnswerFirst() throws {
     let model = SelectionBarModel()
-    #expect(model.options?.buttons == [.calculate, .copy, .search, .translate])
+    #expect(model.options?.buttons == [.calculate, .copy, .search, .translate, .rewrite])
     try model.options?.validate()
     try model.settingsPage().validate()
 }
@@ -16,9 +16,9 @@ private func settings(_ control: String, _ action: SurfaceEvent.Action) -> Surfa
 @Test func togglingKeepsTheOrder() {
     var model = SelectionBarModel()
     #expect(model.handle(settings("copy", .toggled(false))) == true)
-    #expect(model.options?.buttons == [.calculate, .search, .translate])
+    #expect(model.options?.buttons == [.calculate, .search, .translate, .rewrite])
     #expect(model.handle(settings("copy", .toggled(true))) == true)
-    #expect(model.options?.buttons == [.calculate, .copy, .search, .translate])
+    #expect(model.options?.buttons == [.calculate, .copy, .search, .translate, .rewrite])
 }
 
 @Test func turningEveryButtonOffTurnsTheBarOff() throws {
