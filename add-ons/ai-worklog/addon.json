@@ -1,0 +1,29 @@
+{
+    "id": "ai-worklog",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "AI Worklog",
+    "summary": "What you and AI got done, added up",
+    "description": "Hours with Claude Code and Codex, prompts, tokens, lines changed and what it would have cost at API prices, for today, this week, all time or any day. Set what you pay for your plan and see what it saved you. Earn badges from bronze to platinum. Can count commits written with AI too. AI Worklog reads the sessions Claude Code and Codex keep on this Mac, saves only the counts, and never uses the network.",
+    "author": "Sumit",
+    "capabilities": [
+        "hud"
+    ],
+    "surfaces": [
+        "notch-page",
+        "widget",
+        "settings-page",
+        "iphone"
+    ],
+    "iphone": {
+        "group": "glance"
+    },
+    "kit": {
+        "minAPI": "0.27.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "AIWorklog",
+    "icon": "Assets/Icon.png",
+    "category": "AI",
+    "keywords": ["claude", "claude code", "codex", "cost", "spend", "tokens", "hours", "stats", "usage", "commits"]
+}
