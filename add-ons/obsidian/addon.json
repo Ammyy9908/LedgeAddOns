@@ -1,0 +1,33 @@
+{
+    "id": "obsidian",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Obsidian",
+    "summary": "Your vault's notes in the notch",
+    "description": "Read and write the notes of an Obsidian vault in the open notch. They're the vault's own Markdown files, changed in place, so both apps show the same notes with no plugin, account or sync service. New notes go in a Ledge folder, and one button opens today's daily note. A widget and shortcuts get you there from anywhere. If a note changed in Obsidian while you typed here, both versions are kept. This add-on never uses the network.",
+    "author": "Sumit",
+    "capabilities": [
+        "clipboard-write",
+        "notch-control"
+    ],
+    "surfaces": [
+        "notch-page",
+        "widget",
+        "settings-page",
+        "shortcut",
+        "lock-screen-row",
+        "ai-tool",
+        "iphone"
+    ],
+    "iphone": {
+        "group": "notes"
+    },
+    "kit": {
+        "minAPI": "0.22.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "Obsidian",
+    "icon": "Assets/Icon.png",
+    "category": "Productivity",
+    "keywords": ["obsidian", "vault", "markdown", "notes", "daily note", "journal", "writing"]
+}
