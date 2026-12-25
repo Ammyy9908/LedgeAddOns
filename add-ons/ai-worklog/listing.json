@@ -1,0 +1,14 @@
+{
+  "developer": "Sumit",
+  "category": "AI",
+  "availability": "Free · needs Claude Code or Codex on this Mac and a Ledge with LedgeKit 0.27 · macOS 14 or later",
+  "description": "AI Worklog adds up your work with Claude Code and Codex: hours, prompts, tokens, lines changed, and what it would have cost at API prices. See today, this week or all of it, or open any day. Records keep your longest day, stretch and week, and the hour you're busiest. Type what you pay for your plans and it shows what they saved you, or what went unused. Ten badges go from bronze to platinum, for things like 100 hours, a week without a day off or a plan that paid for itself, and your past days count. The widget keeps today in view and can show on your iPhone. If you like, it counts the commits you wrote with AI, and shows the day's summary in the notch in the evening. It starts from the sessions already on this Mac and keeps the counts after Claude Code deletes them. AI Worklog opens your sessions to count them and saves the counts, never what was written, and it never uses the network. Costs are estimates from published prices, not a bill. The pictures show made-up numbers. Made by Ledge, not by Anthropic or OpenAI.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Page.png",
+    "Store/Records.png",
+    "Store/Badges.png",
+    "Store/Widget.png",
+    "Store/Days.png"
+  ]
+}
