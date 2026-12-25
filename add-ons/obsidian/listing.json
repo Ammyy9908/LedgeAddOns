@@ -1,0 +1,11 @@
+{
+  "developer": "Sumit",
+  "category": "Productivity",
+  "availability": "Free · needs Obsidian on this Mac and a Ledge with LedgeKit 0.16 · macOS 14 or later",
+  "description": "Obsidian puts your vault's notes in the notch. The list shows what you edited last, and Ledge's Markdown editor saves as you type to the vault's own files, so there's no plugin, account or sync service. Press the pencil for a new note, or the calendar for today's daily note, which follows the folder, name and template Obsidian is set to use. It finds your vaults in Obsidian's own list and shows a Ledge folder in the one you choose, or the whole vault if you turn that on. Your files stay safe: if a note changed in Obsidian while you typed here, that version stays and yours is saved beside it as a copy. Deleted notes go to the Mac's Trash, and hidden folders are never touched. AI apps you allow can search, read and add notes, and Ledge asks you before each edit. It shows Markdown, not Obsidian's links, embeds or canvases, and leaves notes over 50,000 characters to Obsidian. If your vault is in Documents, Desktop or iCloud Drive, macOS asks once whether Ledge may read it. The pictures show made-up notes. Made by Ledge, not by Obsidian.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/List.png",
+    "Store/Note.png"
+  ]
+}
