@@ -1,0 +1,23 @@
+{
+    "id": "ledgelings",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Ledgelings",
+    "summary": "Small pets for the edge of your screen",
+    "description": "A cat, a dog or a parrot that lives along the bottom of your screen. Drag it, stroke it, or click it for its card, where you can feed it, play with it or send it for a nap. Connect Claude Code and it gets its laptop out while Claude works, shows the step Claude is on, and says when Claude needs you or is done. Everything stays on this Mac.",
+    "author": "Sumit",
+    "capabilities": [
+        "agent-hooks"
+    ],
+    "surfaces": [
+        "settings-page"
+    ],
+    "kit": {
+        "minAPI": "0.27.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "Ledgelings",
+    "icon": "Assets/Icon.png",
+    "category": "AI",
+    "keywords": ["pet", "cat", "dog", "parrot", "companion", "desktop", "claude", "claude code"]
+}
