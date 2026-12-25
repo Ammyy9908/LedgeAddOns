@@ -1,0 +1,27 @@
+{
+    "id": "openrouter-usage",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "OpenRouter Usage",
+    "summary": "Your OpenRouter credits and spend, in the notch",
+    "description": "See how many OpenRouter credits are left and what you spent today, this week and this month. With a management key, open any of your API keys to see its own spend and limit, and choose which one the widget shows. A regular key shows its own spend and limit. The key you add stays in your Mac's Keychain and is sent only to openrouter.ai, to read your usage.",
+    "author": "Sumit",
+    "capabilities": [],
+    "surfaces": [
+        "notch-page",
+        "widget",
+        "settings-page",
+        "iphone"
+    ],
+    "iphone": {
+        "group": "glance"
+    },
+    "kit": {
+        "minAPI": "0.27.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "OpenRouterUsage",
+    "icon": "Assets/Icon.png",
+    "category": "AI",
+    "keywords": ["openrouter", "credits", "balance", "usage", "spend", "cost", "api key", "ai", "llm"]
+}

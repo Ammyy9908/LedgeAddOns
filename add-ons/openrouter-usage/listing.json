@@ -1,0 +1,12 @@
+{
+  "developer": "Sumit",
+  "category": "AI",
+  "availability": "Free · needs an OpenRouter account and a Ledge with LedgeKit 0.27 · macOS 14 or later",
+  "description": "OpenRouter Usage keeps your credits where you can see them. The widget shows what's left, how much of it is used, and what you spent today, this week and this month; it can also show on your iPhone. The page lists your API keys, most spent first: open one for its own spend and limit, or put it on the widget. It needs an API key you make on OpenRouter. A management key reads your credits and every API key in your default workspace; Read only is enough where OpenRouter offers it. A regular key shows its own spend and limit. Your key stays in your Mac's Keychain and goes only to openrouter.ai. It refreshes while the widget or page is open, as often as you choose. Made by Ledge, not by OpenRouter.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Page.png",
+    "Store/Widget.png",
+    "Store/Key.png"
+  ]
+}
