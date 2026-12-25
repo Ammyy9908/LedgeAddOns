@@ -1,0 +1,15 @@
+{
+  "originHash" : "4a8e861bbdf840e5122c0a9dde9b2bd0a845c3f15794d03971411f54b1b81605",
+  "pins" : [
+    {
+      "identity" : "ledgekit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Ammyy9908/LedgeKit.git",
+      "state" : {
+        "revision" : "02de2b4023dc77a6c331887881f755c107bb6edd",
+        "version" : "0.37.0"
+      }
+    }
+  ],
+  "version" : 3
+}
