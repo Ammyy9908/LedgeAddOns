@@ -1,0 +1,23 @@
+{
+    "id": "selection-bar",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Selection Bar",
+    "summary": "Copy, search, translate or work out selected text",
+    "description": "Select text with the mouse in any app and a small bar appears beside it. Copy it, search the web for it, translate it, or, when it's a sum like 1,250 / 5, press the answer to copy it. Choose which buttons show and whether Search uses Google, DuckDuckGo, Bing or Brave. Search sends the selected text to that search engine, only when you press it. Translate shows when the Quick Translate add-on is on. Ledge reads the selection with Accessibility and draws the bar; the add-on never sees your text, and password fields are left alone.",
+    "author": "Sumit",
+    "capabilities": [
+        "selection-actions"
+    ],
+    "surfaces": [
+        "settings-page"
+    ],
+    "kit": {
+        "minAPI": "0.37.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "SelectionBar",
+    "icon": "Assets/Icon.png",
+    "category": "Productivity",
+    "keywords": ["selection", "selected text", "copy", "search", "translate", "calculate", "sum", "toolbar"]
+}
