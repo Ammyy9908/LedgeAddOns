@@ -27,6 +27,7 @@ public enum Effect: Sendable, Equatable {
     case open(URL)
     case openSettings
     case showPage
+    case copy(String)
 }
 
 /// A note in the editor. Each opening is a new one with its own number, so text that arrives late from an editor
@@ -46,6 +47,8 @@ struct Sheet: Equatable {
     var needsName = false
     /// Why it can't be edited here.
     var closed: String?
+    /// When it was last changed, for the header.
+    var modified: Date?
 
     var isSaved: Bool { seen.map { $0 == properties + text } ?? (text == start || text.allSatisfy(\.isWhitespace)) }
 }
@@ -115,7 +118,8 @@ public struct ObsidianModel: Sendable {
             // Typing is limited by UTF-16 length, so opening is too.
             let isLong = parts.body.utf16.count > Surface.maximumEditorText
             present(Sheet(number: count + 1, vault: vault, path: path, properties: parts.properties, text: isLong ? "" : parts.body, seen: text,
-                          closed: isLong ? "This note is too long to edit here" : nil))
+                          closed: isLong ? "This note is too long to edit here" : nil,
+                          modified: vault.modified(path)))
         } catch {
             present(Sheet(number: count + 1, vault: vault, path: path, text: "", closed: "This note can't be read here"))
         }
@@ -169,6 +173,7 @@ public struct ObsidianModel: Sendable {
                     notice = "Changed in Obsidian. This is a copy"
                 }
                 note.seen = whole
+                note.modified = note.vault.modified(note.path)
                 problem = nil
             } catch { problem = "Couldn't save this note" }
         }
@@ -234,6 +239,10 @@ public struct ObsidianModel: Sendable {
         case "obsidian":
             guard let note = sheet else { return nil }
             return note.vault.link(to: note.seen == nil && note.closed == nil ? nil : note.path).map(Effect.open)
+        case "copy":
+            guard let note = sheet, note.closed == nil else { return nil }
+            notice = "Copied"
+            return .copy(note.text)
         case "get": return .open(URL(string: "https://obsidian.md/download")!)
         case "settings": return .openSettings
         default: break
@@ -270,6 +279,7 @@ public struct ObsidianModel: Sendable {
         present(Sheet(number: count + 1, vault: vault, path: path, properties: parts.properties, text: parts.body, start: parts.body))
     }
 
+    public mutating func couldNotCopy() { notice = "Allow the clipboard in this add-on's permissions" }
     public mutating func couldNotOpen() { notice = "Couldn't open Obsidian" }
 
     // MARK: What Ledge draws
@@ -282,11 +292,13 @@ public struct ObsidianModel: Sendable {
 
     private func screen(now: Date) -> PageScreen {
         if let sheet {
-            let title = sheet.needsName ? "New note" : NoteFile.title(of: sheet.path)
+            let title = Self.caption(sheet, now: now)
             let content: PageNode = sheet.closed.map { .empty(symbol: "doc.text", title: $0, detail: "Open it in Obsidian instead") }
                 ?? .editor(id: "body", text: sheet.text, placeholder: "Start writing", autofocus: sheet.seen == nil)
             return PageScreen(Self.screen(sheet), depth: 1, caption: String((problem ?? notice ?? title).prefix(60)), back: true,
+                              // Older versions of Ledge cut off the first of three beside a camera.
                               actions: [PageAction("obsidian", symbol: "arrow.up.forward.app", label: "Open in Obsidian"),
+                                        PageAction("copy", symbol: "doc.on.doc", label: "Copy note"),
                                         PageAction("delete", symbol: "trash", label: "Move to Trash", destructive: true)], content: content)
         }
         guard vault != nil else {
@@ -308,10 +320,18 @@ public struct ObsidianModel: Sendable {
             })
         }
         return PageScreen("list", title: "Obsidian", caption: notice, actions: [
-            // Two at most, here and on a note: a third is cut off beside a camera notch.
+            // Two at most: a third is cut off beside a camera notch.
             PageAction("today", symbol: "calendar", label: "Today's daily note"),
             PageAction("new", symbol: "square.and.pencil", label: "New note"),
         ], content: content)
+    }
+
+    /// When a note was edited, and its name unless the note starts with it.
+    static func caption(_ sheet: Sheet, now: Date) -> String {
+        let name = sheet.needsName ? "New note" : NoteFile.title(of: sheet.path)
+        guard let modified = sheet.modified else { return name }
+        if sheet.needsName || Markdown.fileName(sheet.text) == name { return "Edited \(when(modified, now: now))" }
+        return "\(name.count > 28 ? name.prefix(27) + "…" : name[...]) · \(when(modified, now: now))"
     }
 
     static func when(_ date: Date, now: Date, calendar: Calendar = .current) -> String {

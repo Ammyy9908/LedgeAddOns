@@ -30,6 +30,8 @@ actor ObsidianAddOn {
         case .open(let link): if !open(link) { model.couldNotOpen() }
         case .openSettings: try? await LedgeHost.openSettings()
         case .showPage: showsPage = true
+        case .copy(let text):
+            do { try await LedgeHost.copy(text) } catch { model.couldNotCopy() }
         case nil: break
         }
         await save(since: before)

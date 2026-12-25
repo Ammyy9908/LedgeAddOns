@@ -19,7 +19,7 @@ private final class Bench {
     }
 
     var screen: PageScreen { get throws { let page = model.page(); try page.validate(); try model.settingsPage().validate()
-        #expect(page.screen.actions.count <= 2)
+        #expect(page.screen.actions.count <= (page.screen.back ? 3 : 2))
         return page.screen } }
     @discardableResult func press(_ control: String, _ item: String? = nil, now: Date = Date()) -> Effect? {
         model.handle(SurfaceEvent(surface: Surface.notchPage, control: control, action: .pressed, item: item), now: now)
@@ -229,4 +229,18 @@ private func press(_ surface: String, _ control: String) -> SurfaceEvent { Surfa
     try row.validate()
     #expect(row.value == "1 note")
     #expect(try JSONDecoder().decode(Saved.self, from: Data(#"{"vault":"a","wholeVault":true}"#.utf8)).wholeVault)
+}
+
+@Test func aNoteSaysWhenItWasEditedAndCopies() throws {
+    let bench = try Bench()
+    try bench.sample.write("# Plan\nWords", "Ledge/Plan.md")
+    try bench.sample.write("Just words", "Ledge/Other.md")
+    bench.model.refresh()
+    _ = bench.model.handle(press(Surface.widget, "open:Ledge/Plan.md"))
+    #expect(try bench.screen.caption?.hasPrefix("Edited ") == true)
+    let copy = SurfaceEvent(surface: Surface.notchPage, control: "copy", action: .pressed, screen: try bench.screen.id)
+    #expect(bench.model.handle(copy) == .copy("# Plan\nWords"))
+    #expect(try bench.screen.caption == "Copied")
+    _ = bench.model.handle(press(Surface.widget, "open:Ledge/Other.md"))
+    #expect(try bench.screen.caption?.hasPrefix("Other · ") == true)
 }

@@ -7,6 +7,7 @@
     "description": "Read and write the notes of an Obsidian vault in the open notch. They're the vault's own Markdown files, changed in place, so both apps show the same notes with no plugin, account or sync service. New notes go in a Ledge folder, and one button opens today's daily note. A widget and shortcuts get you there from anywhere. If a note changed in Obsidian while you typed here, both versions are kept. This add-on never uses the network.",
     "author": "Sumit",
     "capabilities": [
+        "clipboard-write",
         "notch-control"
     ],
     "surfaces": [

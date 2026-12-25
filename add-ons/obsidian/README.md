@@ -3,7 +3,8 @@
 Your vault's notes in the notch.
 
 - **List:** the notes you edited last, with their first words. The pencil starts a new one, named by its first line.
-- **Editor:** Ledge's Markdown editor, saved as you type. Properties at the top of a note stay in the file but aren't shown.
+- **Editor:** headings, checkboxes, highlights and tables look like themselves while you write, and the file stays plain
+  Markdown, saved as you type. The header says when it was edited and copies the note. Properties at the top of a note stay in the file but aren't shown.
 - **Today:** the calendar opens today's daily note, or starts it from your template. The file is made once you write in it.
 - **Open in Obsidian:** opens the note there.
 - **Widget:** your three latest notes, New and Today, each opening the page. It also shows on your iPhone, under Notes, and
@@ -35,6 +36,7 @@ It can add notes to the Ledge folder. It can replace one passage in a note, and 
 ## What it can't do
 
 - Show links, embeds, images, canvases or plugins as Obsidian does. The editor shows their Markdown.
+- Look like this in older versions of Ledge, which show the Markdown marks and cut off Open in Obsidian beside a camera.
 - Edit a note longer than 50,000 characters. Open it in Obsidian.
 - List more than 100 notes, or search from the page. An AI app's search covers them all.
 - Write a daily note whose date format uses rarer codes, such as the week's day as a number. It says so.

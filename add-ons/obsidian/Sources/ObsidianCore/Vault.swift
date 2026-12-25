@@ -61,6 +61,10 @@ extension Vault {
         return file
     }
 
+    public func modified(_ path: String) -> Date? {
+        (try? file(path).resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+    }
+
     /// The whole file, or nil if there's none.
     public func read(_ path: String) throws -> String? {
         let file = try file(path)
