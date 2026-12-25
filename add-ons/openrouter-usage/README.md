@@ -48,4 +48,4 @@ Remove Key deletes it from the Mac, not from OpenRouter.
 - Spend through your own provider keys (BYOK) isn't included.
 - The iPhone tile shows what the Mac last read. Refresh on it asks the Mac to read again.
 
-OpenRouter and its logo belong to OpenRouter, Inc. This add-on isn't made or endorsed by them.
+OpenRouter belongs to OpenRouter, Inc. This add-on isn't made or endorsed by them.
