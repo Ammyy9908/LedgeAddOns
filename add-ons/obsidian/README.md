@@ -6,6 +6,10 @@ Your vault's notes in the notch.
 - **Editor:** Ledge's Markdown editor, saved as you type. Properties at the top of a note stay in the file but aren't shown.
 - **Today:** the calendar opens today's daily note, or starts it from your template. The file is made once you write in it.
 - **Open in Obsidian:** opens the note there.
+- **Widget:** your three latest notes, New and Today, each opening the page. It also shows on your iPhone, under Notes, and
+  opens there to the same list and editor while the iPhone is connected to this Mac.
+- **Shortcuts:** one for a new note and one for today's, from any app. Choose the keys in the add-on's settings.
+- **Lock screen:** your latest note's name and how many there are. Off until you turn it on, since anyone at the Mac can read it.
 - **Settings:** which vault, and whether to show the whole vault or only its Ledge folder.
 
 ## Setup
@@ -18,7 +22,8 @@ the vault is in Documents, Desktop or iCloud Drive, macOS asks once whether Ledg
 - Notes are read and written in place. There's no copy to sync, and no plugin.
 - Before each save it checks that the file still holds what you opened. If Obsidian, or a sync service, changed it
   meanwhile, that version stays and yours is saved beside it as "Name (Ledge copy)".
-- While the page is open it looks for changes every 3 seconds, so an edit in Obsidian shows up here.
+- While the page or widget is open it looks for changes every 3 seconds, so an edit in Obsidian shows up here. Otherwise it
+  looks every 5 minutes, once you have opened it the first time.
 - Hidden folders, `.obsidian` among them, and links that lead out of the vault are never listed or written.
 - A deleted note goes to the Mac's Trash, not to Obsidian's own.
 

@@ -17,19 +17,27 @@ actor ObsidianAddOn {
         model.findVaults()
         show()
         AddOnSession.show(tools: ObsidianModel.tools)
+        AddOnSession.show(shortcuts: ObsidianModel.shortcuts)
+        follow(isSeen: false)
     }
 
     func stop() { clock?.cancel() }
 
     func handle(_ event: SurfaceEvent) async {
         let before = model.saved
+        var showsPage = false
         switch model.handle(event) {
         case .open(let link): if !open(link) { model.couldNotOpen() }
         case .openSettings: try? await LedgeHost.openSettings()
+        case .showPage: showsPage = true
         case nil: break
         }
         await save(since: before)
         show()
+        if showsPage {
+            // Refused while the notch is hidden, as over a full-screen app.
+            do { try await LedgeHost.showPage() } catch { AddOnSession.log("Couldn't open the page", level: .info) }
+        }
     }
 
     func tool(_ call: ToolCall) async throws -> ToolResult {
@@ -37,18 +45,22 @@ actor ObsidianAddOn {
         return try model.run(call)
     }
 
-    /// While someone looks, the page follows the vault.
     func visibility(_ visible: SurfaceVisibility) {
+        follow(isSeen: visible.isVisible(Surface.notchPage) || visible.isVisible(Surface.widget))
+    }
+
+    /// Reads the vault every 3 seconds while someone looks, else every 5 minutes, for the lock screen and the iPhone.
+    private func follow(isSeen: Bool) {
         clock?.cancel()
         clock = nil
-        guard visible.isVisible(Surface.notchPage) else { return }
+        guard isSeen || model.saved.hasRead else { return }
         clock = Task {
             while !Task.isCancelled {
                 let before = model.saved
                 model.refresh()
                 await save(since: before)
                 show()
-                try? await Task.sleep(for: .seconds(3))
+                try? await Task.sleep(for: .seconds(isSeen ? 3 : 300))
             }
         }
     }
@@ -70,6 +82,8 @@ actor ObsidianAddOn {
 
     private func show() {
         AddOnSession.show(notchPage: model.page())
+        AddOnSession.show(widgets: [model.widget()])
+        AddOnSession.show(lockScreenRow: model.lockScreenRow())
         AddOnSession.show(model.settingsPage())
     }
 }

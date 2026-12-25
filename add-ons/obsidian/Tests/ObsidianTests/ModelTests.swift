@@ -182,3 +182,51 @@ private final class Bench {
     #expect(try bench.screen.id == "setup")
     #expect(bench.press("settings") == .openSettings)
 }
+
+// MARK: Widget, shortcuts and the lock screen
+
+private func press(_ surface: String, _ control: String) -> SurfaceEvent { SurfaceEvent(surface: surface, control: control, action: .pressed) }
+
+@Test func theWidgetOpensItsNotes() throws {
+    let bench = try Bench()
+    try bench.model.widget().validate()
+    for name in ["One", "Two", "Three", "Four", String(repeating: "Long ", count: 30)] { try bench.sample.write("text", "Ledge/\(name).md") }
+    bench.model.refresh()
+    let widget = bench.model.widget()
+    try widget.validate()
+    let path = bench.model.notes[0].path
+    #expect(String(decoding: try JSONEncoder().encode(widget), as: UTF8.self).contains("open:"))
+    #expect(bench.model.handle(press(Surface.widget, "open:" + path)) == .showPage)
+    #expect(bench.model.sheet?.path == path)
+    let number = bench.model.sheet?.number
+    #expect(bench.model.handle(press(Surface.widget, "open:" + path)) == .showPage)
+    #expect(bench.model.sheet?.number == number)
+    #expect(bench.model.handle(press(Surface.widget, "open:../x.md")) == .showPage)
+    #expect(bench.model.sheet?.number == number)
+}
+
+@Test func aShortcutNeverDropsWordsThatAreNotSaved() throws {
+    let bench = try Bench()
+    #expect(bench.model.handle(press(Surface.shortcut, "new")) == .showPage)
+    let screen = try bench.screen.id, root = bench.sample.vault.root.path
+    try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: root)
+    bench.type("Keep me", on: screen)
+    #expect(bench.model.handle(press(Surface.shortcut, "today")) == .showPage)
+    bench.model.refresh()
+    #expect(try bench.screen.id == screen)
+    #expect(try bench.screen.caption == "Couldn't save this note")
+    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root)
+    try AddOnShortcut.validate(ObsidianModel.shortcuts)
+}
+
+@Test func theLockScreenShowsNothingUntilAsked() throws {
+    let bench = try Bench()
+    try bench.sample.write("a", "Ledge/\(String(repeating: "n", count: 60)).md")
+    bench.model.refresh()
+    #expect(bench.model.lockScreenRow() == nil)
+    _ = bench.model.handle(SurfaceEvent(surface: Surface.settingsPage, control: "lock", action: .toggled(true)))
+    let row = try #require(bench.model.lockScreenRow())
+    try row.validate()
+    #expect(row.value == "1 note")
+    #expect(try JSONDecoder().decode(Saved.self, from: Data(#"{"vault":"a","wholeVault":true}"#.utf8)).wholeVault)
+}

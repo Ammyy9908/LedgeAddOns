@@ -6,13 +6,27 @@ public struct Saved: Codable, Sendable, Equatable {
     public var vault: String?
     /// Off: only the Ledge folder in the vault.
     public var wholeVault = false
+    /// The latest note's name can be read by anyone at the locked Mac, so it's off until asked for.
+    public var onLockScreen = false
+    /// The vault has been read once with the person there, so macOS has asked what it asks and it can be read unseen.
+    public var hasRead = false
     public init() {}
+
+    /// A setting added since it was saved keeps its default.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        vault = try values.decodeIfPresent(String.self, forKey: .vault)
+        wholeVault = try values.decodeIfPresent(Bool.self, forKey: .wholeVault) ?? false
+        onLockScreen = try values.decodeIfPresent(Bool.self, forKey: .onLockScreen) ?? false
+        hasRead = try values.decodeIfPresent(Bool.self, forKey: .hasRead) ?? false
+    }
 }
 
 /// Something only the running add-on can do.
 public enum Effect: Sendable, Equatable {
     case open(URL)
     case openSettings
+    case showPage
 }
 
 /// A note in the editor. Each opening is a new one with its own number, so text that arrives late from an editor
@@ -48,7 +62,10 @@ public struct ObsidianModel: Sendable {
     /// The sheet before this one, whose editor may still have a last word.
     var left: Sheet?
     var count = 0
+    /// Why the open note isn't saved.
     var problem: String?
+    /// Why the notes can't be listed.
+    var listProblem: String?
     /// A moment's word in a header, gone at the next press.
     var notice: String?
     let list: URL
@@ -68,14 +85,9 @@ public struct ObsidianModel: Sendable {
     /// Reads what's on screen again, so a change made in Obsidian shows up.
     public mutating func refresh() {
         findVaults()
-        if let sheet {
-            guard sheet.isSaved, let seen = sheet.seen, sheet.closed == nil, let now = try? sheet.vault.read(sheet.path), now != seen else {
-                // Moved or deleted in Obsidian.
-                if sheet.isSaved, sheet.seen != nil, (try? sheet.vault.read(sheet.path)) == .some(nil) { close() }
-                return
-            }
-            open(sheet.path, in: sheet.vault)
-            return
+        if let sheet, sheet.isSaved, sheet.closed == nil, let seen = sheet.seen, let now = try? sheet.vault.read(sheet.path) as String?? {
+            // Nothing there: moved or deleted in Obsidian.
+            if now == nil { close() } else if now != seen { open(sheet.path, in: sheet.vault) }
         }
         readList()
     }
@@ -84,11 +96,12 @@ public struct ObsidianModel: Sendable {
         guard let vault else { return notes = [] }
         do {
             notes = try vault.notes(in: saved.wholeVault ? "" : Self.folder)
-            problem = nil
+            listProblem = nil
+            saved.hasRead = true
         } catch {
             notes = []
             let there = FileManager.default.fileExists(atPath: vault.root.path)
-            problem = there ? "Ledge can't read “\(vault.name)”. Allow it in System Settings › Privacy & Security › Files & Folders."
+            listProblem = there ? "Ledge can't read “\(vault.name)”. Allow it in System Settings › Privacy & Security › Files & Folders."
                 : "“\(vault.name)” has moved. Open it in Obsidian again."
         }
         previews = [:]
@@ -175,12 +188,23 @@ public struct ObsidianModel: Sendable {
             switch (event.control, event.action) {
             case ("vault", .picked(let id)): saved.vault = id
             case ("whole", .toggled(let isOn)): saved.wholeVault = isOn
+            case ("lock", .toggled(let isOn)):
+                saved.onLockScreen = isOn
+                return nil
             default: return nil
             }
             // Unsaved words stay on screen rather than go with the old vault.
             if sheet?.isSaved ?? true { left = sheet; sheet = nil }
+            // Read again when the page or widget next shows, or in the background.
             notes = []
+            if saved.hasRead { readList() }
             return nil
+        }
+        if event.surface == Surface.widget || event.surface == Surface.shortcut {
+            guard event.action == .pressed else { return nil }
+            // Words that couldn't be saved keep the page until they are.
+            if sheet?.isSaved ?? true { start(event.control, now: now) }
+            return .showPage
         }
         guard event.surface == Surface.notchPage else { return nil }
         switch event.action {
@@ -191,12 +215,8 @@ public struct ObsidianModel: Sendable {
         }
         notice = nil
         switch event.control {
-        case "notes":
-            if let vault, let path = event.item, notes.contains(where: { $0.path == path }) { open(path, in: vault) }
-        case "new":
-            if let vault { present(Sheet(number: count + 1, vault: vault, path: Self.folder + "/Untitled.md", text: "", needsName: true)) }
-        case "today":
-            if let vault { openToday(in: vault, now: now) }
+        case "notes": start(Self.opening + (event.item ?? ""), now: now)
+        case "new", "today": start(event.control, now: now)
         case PageScreen.backControl:
             // Nothing written is dropped: it stays until it's saved or deleted.
             if sheet?.isSaved ?? true { close() }
@@ -221,12 +241,30 @@ public struct ObsidianModel: Sendable {
         return nil
     }
 
+    /// The id of a button that opens a note is this, then the note's path.
+    static let opening = "open:"
+
+    /// What the page, the widget and the shortcuts can all begin.
+    private mutating func start(_ control: String, now: Date) {
+        notice = nil
+        guard let vault else { return }
+        switch control {
+        case "new": present(Sheet(number: count + 1, vault: vault, path: Self.folder + "/Untitled.md", text: "", needsName: true))
+        case "today": openToday(in: vault, now: now)
+        default:
+            let path = String(control.dropFirst(Self.opening.count))
+            if control.hasPrefix(Self.opening), path != sheet?.path, notes.contains(where: { $0.path == path }) { open(path, in: vault) }
+        }
+    }
+
     private mutating func openToday(in vault: Vault, now: Date) {
         let daily = Daily(in: vault)
         guard let path = daily.path(on: now), (try? vault.file(path)) != nil else {
             notice = "Can't use this vault's daily note format"
             return
         }
+        // Already open, perhaps with the cursor in it.
+        if path == sheet?.path { return }
         if FileManager.default.fileExists(atPath: vault.root.appendingPathComponent(path).path) { return open(path, in: vault) }
         let parts = Markdown.split(daily.start(in: vault, title: NoteFile.title(of: path), on: now))
         present(Sheet(number: count + 1, vault: vault, path: path, properties: parts.properties, text: parts.body, start: parts.body))
@@ -259,8 +297,8 @@ public struct ObsidianModel: Sendable {
                                         .button(id: "settings", title: "Choose a vault", symbol: nil)]))
         }
         let content: PageNode
-        if let problem {
-            content = .empty(symbol: "exclamationmark.triangle", title: "Can't show your notes", detail: problem)
+        if let listProblem {
+            content = .empty(symbol: "exclamationmark.triangle", title: "Can't show your notes", detail: listProblem)
         } else if notes.isEmpty {
             content = .empty(symbol: "diamond", title: "No notes yet",
                              detail: saved.wholeVault ? "Press the pencil to write one" : "Press the pencil to write one, or show your whole vault in settings")
@@ -283,6 +321,33 @@ public struct ObsidianModel: Sendable {
             : date.formatted(.dateTime.day().month(.abbreviated).year())
     }
 
+    /// The latest notes, each a press from opening.
+    public func widget(now: Date = Date()) -> Widget {
+        func lines(_ length: Int, dates: Bool) -> [WidgetNode] {
+            if vault == nil { return [.text("Open a vault in Obsidian and it shows up here", style: .secondary)] }
+            if listProblem != nil { return [.text("Ledge can't read your vault", style: .secondary)] }
+            if notes.isEmpty { return [.text("No notes yet", style: .secondary)] }
+            return notes.prefix(3).map { note in
+                let title = note.title.count > length ? note.title.prefix(length - 1) + "…" : note.title[...]
+                let open = WidgetNode.button(id: Self.opening + note.path, title: String(title), symbol: nil)
+                return .hstack(spacing: 8, children: [open, .spacer] + (dates ? [.text(Self.when(note.modified, now: now), style: .caption)] : []))
+            }
+        }
+        let bar: [WidgetNode] = vault == nil ? [] : [.hstack(spacing: 6, children: [
+            .button(id: "new", title: "New", symbol: "square.and.pencil"), .button(id: "today", title: "Today", symbol: "calendar"), .spacer,
+        ])]
+        return Widget("notes", title: "Obsidian", symbol: "diamond", size: .medium, content: .vstack(spacing: 8, children: bar + lines(34, dates: true)),
+                      compactContent: .vstack(spacing: 8, children: bar + lines(18, dates: false)))
+    }
+
+    public static let shortcuts = [AddOnShortcut("new", title: "New Obsidian note", key: "N"),
+                                   AddOnShortcut("today", title: "Today's daily note", key: "D")]
+
+    public func lockScreenRow() -> LockScreenRow? {
+        guard saved.onLockScreen, let latest = notes.first else { return nil }
+        return LockScreenRow(symbol: "diamond", label: String(latest.title.prefix(30)), value: notes.count == 1 ? "1 note" : "\(notes.count) notes")
+    }
+
     public func settingsPage() -> SettingsPage {
         var rows: [SettingsRow] = []
         if vaults.isEmpty {
@@ -292,6 +357,8 @@ public struct ObsidianModel: Sendable {
             if !options.contains(where: { $0.id == saved.vault }) { options.insert(.init(saved.vault ?? "", vault?.name ?? "Choose a vault"), at: 0) }
             rows.append(.picker("vault", "Vault", options: options, selected: saved.vault ?? ""))
             rows.append(.toggle("whole", "Show the whole vault", detail: "Off, only the \(Self.folder) folder in it", isOn: saved.wholeVault))
+            rows.append(.toggle("lock", "Show on the lock screen", detail: "Your latest note's name, and how many there are", isOn: saved.onLockScreen))
+            if vault != nil, saved.hasRead { rows.append(.value("status", "Notes shown", listProblem == nil ? "\(notes.count)" : "Can't read the vault")) }
         }
         return SettingsPage([SettingsSection("vault", title: "Your notes", footer: "New notes go in a folder named \(Self.folder) in your vault. Hidden folders, such as Obsidian's own settings, are never shown. AI apps you allow can use the notes shown here, and Ledge asks you before each edit.", rows: rows)],
                             keywords: ["obsidian", "vault", "markdown", "notes", "daily note"])
