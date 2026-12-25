@@ -1,0 +1,14 @@
+{
+  "developer": "Sumit",
+  "category": "AI",
+  "availability": "Free · Claude Code is optional · needs a Ledge with LedgeKit 0.27 · macOS 14 or later",
+  "description": "Ledgelings puts a small pet along the bottom of your screen. Pick Miso the cat, Biscuit the dog or Pip the parrot, and give them your own names. They walk, sit and nap over your windows, and stay out of full-screen apps. Drag one anywhere, or stroke it with the pointer. Click it for its card, with its mood, its stars, and Feed, Play and Nap. Each has its own treat, and none of them minds if you're busy. Connect Claude Code in the settings and your pet works along: it gets its laptop out, shows the step Claude is on, says when Claude needs you, and leaps when Claude is done. Each finished turn earns it a star. Each pet has its own sounds, and you can turn them off. Connecting adds hooks to Claude Code's settings and leaves the rest as it was. Commands show only their first words. Nothing leaves this Mac. Made by Ledge, not by Anthropic.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Friends.png",
+    "Store/Working.png",
+    "Store/Done.png",
+    "Store/Card.png",
+    "Store/Asking.png"
+  ]
+}
