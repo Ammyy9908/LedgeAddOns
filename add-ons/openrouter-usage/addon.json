@@ -1,6 +1,6 @@
 {
     "id": "openrouter-usage",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "protocolVersion": 2,
     "name": "OpenRouter Usage",
     "summary": "Your OpenRouter credits and spend, in the notch",
