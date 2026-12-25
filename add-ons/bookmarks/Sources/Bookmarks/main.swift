@@ -96,7 +96,7 @@ actor BookmarksAddOn {
         }
         model.add(BrowserFile.read(String(decoding: data, as: UTF8.self)))
         // Refused while the notch is hidden, as over a full-screen app. The bookmarks are in either way.
-        try? await LedgeHost.showPage()
+        do { try await LedgeHost.showPage() } catch { AddOnSession.log("Couldn't open the page", level: .info) }
     }
 
     private func exportFile() async {
@@ -108,7 +108,11 @@ actor BookmarksAddOn {
             guard Self.run(panel), let file = panel.url else { return true }
             return (try? Data(html.utf8).write(to: file, options: .atomic)) != nil
         }
-        if !saved { try? await LedgeHost.notify(title: "Couldn't export", message: "Try another folder", symbol: "exclamationmark.triangle") }
+        guard !saved else { return }
+        model.say("Couldn't export")
+        do { try await LedgeHost.notify(title: "Couldn't export", message: "Try another folder", symbol: "exclamationmark.triangle") } catch {
+            AddOnSession.log("Couldn't say the export failed", level: .info)
+        }
     }
 
     @MainActor private static func run(_ panel: NSSavePanel) -> Bool {
