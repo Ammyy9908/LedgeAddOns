@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "Ledgelings",
     platforms: [.macOS(.v14)],
-    dependencies: [.package(url: "https://github.com/Ammyy9908/LedgeKit.git", exact: "0.36.0")],
+    dependencies: [.package(url: "https://github.com/Ammyy9908/LedgeKit.git", exact: "0.39.0")],
     targets: [
         // The drawings, care, and what Claude Code's hooks say, testable without a screen.
         .target(name: "LedgelingsCore"),

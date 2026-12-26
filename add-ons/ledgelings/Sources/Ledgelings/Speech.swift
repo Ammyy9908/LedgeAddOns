@@ -17,7 +17,7 @@ final class Speech {
     private let panel: NSPanel
     private var bubbleEnds: Task<Void, Never>?
     private var propEnds: Task<Void, Never>?
-    static let width: CGFloat = 440
+    static let width: CGFloat = 520
 
     init() {
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -59,12 +59,12 @@ final class Speech {
         }
     }
 
-    func place(over pet: CGRect, on ground: CGRect, step: ClaudeWatch.Step?, asleep: Bool, scale: Int) {
+    func place(over pet: CGRect, on ground: CGRect, step: ClaudeWatch.Step?, asleep: Bool, pixel: CGFloat) {
         // Setting only what changed: each set redraws.
         if model.step != step { model.step = step }
         if model.asleep != asleep { model.asleep = asleep }
         if model.pet != pet.size { model.pet = pet.size }
-        if model.scale != scale { model.scale = scale }
+        if model.pixel != pixel { model.pixel = pixel }
         let left = min(max(pet.midX - Self.width / 2, ground.minX), max(ground.minX, ground.maxX - Self.width))
         if model.middle != pet.midX - left { model.middle = pet.midX - left }
         panel.setFrame(CGRect(x: left, y: pet.minY, width: Self.width, height: pet.height + 100), display: true)
@@ -77,6 +77,48 @@ final class Speech {
     }
 }
 
+/// What it's playing with. Only while the pointer has it does it take clicks: that's the throw.
+@MainActor
+final class ToyPanel: NSPanel {
+    private var image: CGImage?
+    private var turnedOver: CGImage?
+
+    init(_ view: NSView) {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        overlay()
+        ignoresMouseEvents = true
+        view.wantsLayer = true
+        view.layer?.magnificationFilter = .nearest
+        // Drawn in the middle at its own size, since there's room round it to press.
+        view.layer?.contentsGravity = .center
+        contentView = view
+    }
+
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
+    /// It appears once it's placed.
+    func show(_ sprite: Sprite?) { (image, turnedOver) = (sprite?.image(), sprite?.image(flipped: true)) }
+
+    /// `spot` is the middle of its underside, or of all of it while the pointer has it.
+    func place(at spot: CGPoint, pixel: CGFloat, turned: Bool, held: Bool) {
+        guard let image else { return }
+        let size = CGSize(width: CGFloat(image.width) * pixel, height: CGFloat(image.height) * pixel)
+        if ignoresMouseEvents == held { ignoresMouseEvents = !held }
+        // Bigger while it's held, so a quick hand still has hold of it.
+        let room = held ? CGSize(width: max(size.width, 90), height: max(size.height, 90)) : size
+        setFrame(CGRect(x: (spot.x - room.width / 2).rounded(), y: (held ? spot.y - room.height / 2 : spot.y).rounded(), width: room.width, height: room.height), display: true)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        // Turned over as it goes, so it looks like it rolls.
+        contentView?.layer?.contents = turned ? turnedOver : image
+        contentView?.layer?.contentsScale = 1 / pixel
+        // Clear parts of a window let clicks through.
+        contentView?.layer?.backgroundColor = held ? CGColor(gray: 0, alpha: 0.02) : nil
+        CATransaction.commit()
+        if !isVisible { orderFrontRegardless() }
+    }
+}
+
 @MainActor
 private final class SpeechModel: ObservableObject {
     struct Bubble: Equatable { var text: String; var symbol: String? }
@@ -85,8 +127,8 @@ private final class SpeechModel: ObservableObject {
     @Published var prop: Sprite?
     @Published var asleep = false
     @Published var middle = Speech.width / 2
-    @Published var pet = CGSize(width: 54, height: 51)
-    @Published var scale = 3
+    @Published var pet = CGSize(width: 92, height: 70)
+    @Published var pixel: CGFloat = 2
 }
 
 struct SpriteImage: View {
@@ -112,7 +154,7 @@ private struct SpeechView: View {
             if let step = model.step { tag(step) }
             VStack(spacing: 5) {
                 if let bubble = model.bubble { self.bubble(bubble) }
-                if let prop { SpriteImage(sprite: prop, scale: CGFloat(model.scale) * 0.7).offset(x: tailOffset) }
+                if let prop { SpriteImage(sprite: prop, scale: model.pixel).offset(x: tailOffset) }
             }
             .frame(width: Self.room, alignment: alignment)
             .offset(x: roomLeft, y: -model.pet.height - 3)
@@ -156,6 +198,6 @@ private struct SpeechView: View {
         let left = model.middle >= Speech.width / 2 - 1
         let room = left ? model.middle - model.pet.width / 2 - 3 : Speech.width - model.middle - model.pet.width / 2 - 3
         return label.frame(width: max(0, room), alignment: left ? .trailing : .leading)
-            .offset(x: left ? 0 : model.middle + model.pet.width / 2 + 3, y: -CGFloat(model.scale) * 3)
+            .offset(x: left ? 0 : model.middle + model.pet.width / 2 + 3, y: -model.pixel * 5)
     }
 }
