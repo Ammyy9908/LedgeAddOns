@@ -3,7 +3,7 @@ import LedgeKit
 
 /// The keyboards to choose from, named by how they feel.
 public enum Sound: String, Codable, Sendable, CaseIterable {
-    case smooth, bumpy, clicky, heavy
+    case smooth, bumpy, clicky, heavy, tight, mellow, full, deep
 
     public var name: String { rawValue.capitalized }
     public var feel: String {
@@ -12,6 +12,10 @@ public enum Sound: String, Codable, Sendable, CaseIterable {
         case .bumpy: "A small bump"
         case .clicky: "A sharp click"
         case .heavy: "Low and firm"
+        case .tight: "Short and dry"
+        case .mellow: "Warm and gentle"
+        case .full: "Big, with a low thud"
+        case .deep: "Low and round"
         }
     }
 
@@ -21,6 +25,10 @@ public enum Sound: String, Codable, Sendable, CaseIterable {
         case .bumpy: bumpySound
         case .clicky: clickySound
         case .heavy: heavySound
+        case .tight: tightSound
+        case .mellow: mellowSound
+        case .full: fullSound
+        case .deep: deepSound
         }
     }
 

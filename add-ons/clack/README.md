@@ -18,6 +18,10 @@ Open Clack in the notch and pick a sound; it plays a few keys and turns on. The 
 | Bumpy | A small bump |
 | Clicky | A sharp click |
 | Heavy | Low and firm |
+| Tight | Short and dry |
+| Mellow | Warm and gentle |
+| Full | Big, with a low thud |
+| Deep | Low and round |
 
 Settings add a sound as keys come back up, and two ways to keep quiet: while Music or Spotify plays (macOS 14.2 or
 later), and without headphones.

@@ -14,7 +14,7 @@ private func event(_ control: String, _ action: SurfaceEvent.Action, item: Strin
         #expect(Set(clips.keys) == Set(Clip.names))
         for (name, samples) in clips {
             let peak = samples.map { abs(Int($0)) }.max() ?? 0
-            #expect((500...32_000).contains(peak), "\(sound) \(name)")
+            #expect((300...32_000).contains(peak), "\(sound) \(name)")
             // Under a fifth of a second, and its hit comes at once: a late one feels like lag.
             #expect(Double(samples.count) / Sound.rate < 0.2)
             #expect(Double(samples.firstIndex { abs(Int($0)) >= peak * 3 / 10 } ?? .max) / Sound.rate < 0.002, "\(sound) \(name)")

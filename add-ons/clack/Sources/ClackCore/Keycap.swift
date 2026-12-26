@@ -8,6 +8,10 @@ enum Keycap {
         case .bumpy: NSColor(srgbRed: 0.66, green: 0.45, blue: 0.31, alpha: 1)
         case .clicky: NSColor(srgbRed: 0.20, green: 0.50, blue: 0.96, alpha: 1)
         case .heavy: NSColor(srgbRed: 0.36, green: 0.37, blue: 0.41, alpha: 1)
+        case .tight: NSColor(srgbRed: 0.93, green: 0.55, blue: 0.14, alpha: 1)
+        case .mellow: NSColor(srgbRed: 0.58, green: 0.38, blue: 0.86, alpha: 1)
+        case .full: NSColor(srgbRed: 0.88, green: 0.36, blue: 0.62, alpha: 1)
+        case .deep: NSColor(srgbRed: 0.12, green: 0.58, blue: 0.52, alpha: 1)
         }
     }
 

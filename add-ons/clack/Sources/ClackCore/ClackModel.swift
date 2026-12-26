@@ -82,9 +82,9 @@ public struct ClackModel: Sendable, Equatable {
         }
         let power = PageAction("power", symbol: saved.on ? "speaker.wave.2.fill" : "speaker.slash.fill",
                                label: saved.on ? "Turn sounds off" : "Turn sounds on", selected: saved.on)
-        return NotchPage(title: "Clack", symbol: "keyboard", size: .small,
+        return NotchPage(title: "Clack", symbol: "keyboard", size: .medium,
                          screen: PageScreen("sounds", title: "Clack", caption: status, actions: [power], content: .vstack(spacing: 10, children: [
-                            .tiles(id: "sounds", columns: Sound.allCases.count, tiles: tiles, emptyNote: nil),
+                            .tiles(id: "sounds", columns: 4, tiles: tiles, emptyNote: nil),
                             problem.map { .text($0, style: .caption) }
                                 ?? .slider(id: "level", value: saved.volume, maximum: 1, label: "Volume", image: nil),
                          ])))
