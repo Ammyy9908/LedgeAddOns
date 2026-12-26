@@ -45,6 +45,28 @@ public enum Voice {
         case (.parrot, .needsYou): return [Cry(pitch: [1500, 1900], seconds: 0.11, tones: whistle, pause: 0.07), Cry(pitch: [1700, 2100, 2900], seconds: 0.22, tones: whistle)]
         case (.parrot, .done): return (0..<4).map { Cry(pitch: [1900 + Double($0) * 200, 2700 + Double($0) * 200, 2200], seconds: 0.08, tones: whistle, pause: 0.03) }
         case (.parrot, .stroked): return [Cry(pitch: [2000, 2700, 2300], seconds: 0.14, tones: whistle)]
+        case (_, .needsYou): return [call(companion, 1, pause: 0.08), call(companion, 1.25)]
+        case (_, .done): return [call(companion, 1, pause: 0.06), call(companion, 1.12, pause: 0.06), call(companion, 1.28)]
+        case (_, .stroked): return [call(companion, 0.92)]
+        }
+    }
+
+    /// One call from any of the others, higher or lower by `by`.
+    private static func call(_ companion: Companion, _ by: Double, pause: Double = 0.05) -> Cry {
+        func cry(_ pitch: [Double], _ seconds: Double, _ tones: [Double], breath: Double = 0, flutter: Double = 0) -> Cry {
+            Cry(pitch: pitch.map { $0 * by }, seconds: seconds, tones: tones, breath: breath, flutter: flutter, pause: pause)
+        }
+        switch companion {
+        case .cat, .dog, .parrot, .fox: return yip(1080 * by, seconds: 0.11, pause: pause)
+        case .rabbit: return cry([900, 1250, 1100], 0.09, [1, 0.3])
+        case .hamster: return cry([1900, 2500, 2100], 0.08, [1, 0.35])
+        case .panda: return cry([300, 380, 330, 270], 0.3, [1, 0.6, 0.35, 0.2], breath: 0.1, flutter: 11)
+        case .redPanda: return cry([1250, 1500, 1150], 0.15, [1, 0.4, 0.15], flutter: 26)
+        case .hedgehog: return cry([240, 320, 260], 0.12, [0.5, 0.3], breath: 0.9)
+        case .frog: return cry([190, 260, 330], 0.24, [1, 0.9, 0.8, 0.6, 0.4], flutter: 34)
+        case .penguin: return cry([420, 520, 440], 0.22, [1, 0.8, 0.7, 0.4, 0.3], breath: 0.1, flutter: 18)
+        case .duck: return Cry(pitch: [330 * by, 360 * by, 250 * by], seconds: 0.17, breath: 0.35, pause: pause, mouth: [1150, 1350, 900])
+        case .owl: return cry([350, 400, 370, 330], 0.32, [1, 0.12], breath: 0.03)
         }
     }
 
