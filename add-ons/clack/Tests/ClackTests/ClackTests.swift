@@ -59,8 +59,51 @@ private func event(_ control: String, _ action: SurfaceEvent.Action, item: Strin
     #expect(saved.sounds(down, musicPlaying: false, headphones: false) && !saved.sounds(up, musicPlaying: false, headphones: false))
     saved.quietWithMusic = true
     #expect(!saved.sounds(down, musicPlaying: true, headphones: true))
-    saved.headphonesOnly = true
+    saved.output = Output.headphonesOnly
     #expect(!saved.sounds(down, musicPlaying: false, headphones: false) && saved.sounds(down, musicPlaying: false, headphones: true))
+}
+
+@Test func modifiersAndClicksSoundOnlyWhenAsked() {
+    var saved = Saved()
+    saved.on = true
+    let command = KeyPress(.modifier, isDown: true), click = KeyPress(.click, isDown: true)
+    #expect(saved.sounds(command, musicPlaying: false, headphones: false) && !saved.sounds(click, musicPlaying: false, headphones: false))
+    saved.modifiers = false
+    saved.clicks = true
+    #expect(!saved.sounds(command, musicPlaying: false, headphones: false) && saved.sounds(click, musicPlaying: false, headphones: false))
+    // Caps Lock goes down and never up, which mustn't put the letters out of step.
+    var hands = Hands()
+    _ = hands.clip(for: command)
+    let letter = hands.clip(for: KeyPress(.other, isDown: true))!
+    #expect(hands.clip(for: KeyPress(.other, isDown: false)) == letter.replacingOccurrences(of: "down", with: "up"))
+}
+
+@Test func pitchVariesByAsMuchAsAsked() {
+    var saved = Saved()
+    #expect(saved.speed(1) == 1)
+    saved.pitch = 1
+    #expect(saved.speed(-1) < 0.85 && saved.speed(1) > 1.15)
+    let ramp = (0..<100).map(Float.init)
+    #expect(Clip.shifted(ramp, speed: 1) == Array(ramp.dropLast()))
+    #expect(Clip.shifted(ramp, speed: 2)[10] == 20 && Clip.shifted(ramp, speed: 0.5)[11] == 5.5)
+    #expect(Clip.shifted([1], speed: 2) == [1] && Clip.shifted([], speed: 2).isEmpty)
+}
+
+@Test func anUnpluggedOutputShowsTheMacsOwn() throws {
+    var model = ClackModel()
+    model.outputs = [.init(id: 1, uid: "desk", name: "Desk speakers")]
+    #expect(model.handle(event("output", .picked("desk"))) == nil)
+    func shown() -> String? {
+        for row in model.settingsPage().sections.flatMap(\.rows) where row.id == "output" {
+            if case .picker(_, let selected) = row.control { return selected }
+        }
+        return nil
+    }
+    #expect(shown() == "desk")
+    model.outputs = []
+    try model.settingsPage().validate()
+    #expect(shown() == Output.system && model.saved.output == "desk")
+    #expect(model.handle(event("sound", .pressed)) == model.saved.sound)
 }
 
 @Test func headphonesAreToldFromSpeakers() {

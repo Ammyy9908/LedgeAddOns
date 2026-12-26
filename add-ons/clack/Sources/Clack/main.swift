@@ -9,7 +9,7 @@ import LedgeKit
 /// Plays the clips, on a queue of its own so a press never waits for the page or a setting being saved.
 final class Player: @unchecked Sendable {
     private let queue = DispatchQueue(label: "clack", qos: .userInteractive)
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private let format = AVAudioFormat(standardFormatWithSampleRate: Sound.rate, channels: 1)!
     private var players: [AVAudioPlayerNode] = []
     private var next = 0
@@ -21,7 +21,12 @@ final class Player: @unchecked Sendable {
     private var music = false, headphones = false
     private var resting: DispatchSourceTimer?
 
-    init() {
+    init() { build() }
+
+    private func build() {
+        engine = AVAudioEngine()
+        players = []
+        next = 0
         for _ in 0..<16 {
             let player = AVAudioPlayerNode()
             engine.attach(player)
@@ -32,6 +37,8 @@ final class Player: @unchecked Sendable {
 
     func use(_ saved: Saved) {
         queue.async { [self] in
+            // A new engine for a new output: one that was given a device never goes back to following the Mac's.
+            if saved.output != self.saved.output { rest(); build() }
             self.saved = saved
             lastLook = nil
             load(saved.sound)
@@ -58,20 +65,15 @@ final class Player: @unchecked Sendable {
     private func load(_ sound: Sound) {
         guard loaded != sound else { return }
         loaded = sound
-        clips = sound.clips().compactMapValues { samples in
-            guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)) else { return nil }
-            buffer.frameLength = buffer.frameCapacity
-            for (index, sample) in samples.enumerated() { buffer.floatChannelData![0][index] = Float(sample) / 32768 }
-            return buffer
-        }
+        clips = sound.clips().compactMapValues { buffer($0.map { Float($0) / 32768 }) }
     }
 
     /// Looks at the output and the music apps at most every two seconds, and only when a setting asks.
     private func look() {
-        guard saved.quietWithMusic || saved.headphonesOnly, lastLook.map({ DispatchTime.now() > $0 + 2 }) ?? true else { return }
+        guard saved.quietWithMusic || saved.output == Output.headphonesOnly, lastLook.map({ DispatchTime.now() > $0 + 2 }) ?? true else { return }
         lastLook = .now()
         if saved.quietWithMusic { music = Output.musicPlaying() }
-        if saved.headphonesOnly { headphones = Output.headphones() }
+        if saved.output == Output.headphonesOnly { headphones = Output.headphones() }
     }
 
     private func play(_ name: String) {
@@ -80,12 +82,26 @@ final class Player: @unchecked Sendable {
         let player = players[next]
         next = (next + 1) % players.count
         player.volume = Float(saved.volume) * Float.random(in: 0.85...1)
-        player.scheduleBuffer(clip, at: nil, options: .interrupts)
+        player.scheduleBuffer(saved.pitch > 0 ? shifted(clip) : clip, at: nil, options: .interrupts)
+    }
+
+    private func shifted(_ clip: AVAudioPCMBuffer) -> AVAudioPCMBuffer {
+        let samples = Clip.shifted(Array(UnsafeBufferPointer(start: clip.floatChannelData![0], count: Int(clip.frameLength))),
+                                   speed: saved.speed(.random(in: -1...1)))
+        return buffer(samples) ?? clip
+    }
+
+    private func buffer(_ samples: [Float]) -> AVAudioPCMBuffer? {
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)) else { return nil }
+        buffer.frameLength = buffer.frameCapacity
+        for (index, sample) in samples.enumerated() { buffer.floatChannelData![0][index] = sample }
+        return buffer
     }
 
     /// The engine stops by itself when the output changes, such as headphones connecting, so this also restarts it there.
     private func start() -> Bool {
         if engine.isRunning { return true }
+        chooseOutput()
         shrinkBuffer()
         do { try engine.start() } catch {
             AddOnSession.log("The sound output couldn't start", level: .error)
@@ -100,6 +116,13 @@ final class Player: @unchecked Sendable {
         resting?.cancel()
         resting = timer
         return true
+    }
+
+    /// The output picked in settings. One that's unplugged leaves the Mac's own.
+    private func chooseOutput() {
+        guard ![Output.system, Output.headphonesOnly].contains(saved.output), let unit = engine.outputNode.audioUnit,
+              var device = Output.devices().first(where: { $0.uid == saved.output })?.id else { return }
+        AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &device, UInt32(MemoryLayout<AudioDeviceID>.size))
     }
 
     private func rest() {
@@ -131,6 +154,8 @@ actor Clack {
             if let saved = try await LedgeHost.value(Saved.self, forKey: "clack") { model = ClackModel(saved: saved) }
         } catch { AddOnSession.log("Settings unavailable", level: .error) }
         player.use(model.saved)
+        model.outputs = Output.devices()
+        AddOnSession.show(shortcuts: [ClackModel.shortcut])
         await listen()
         send()
     }
@@ -147,11 +172,12 @@ actor Clack {
         if model != before { send() }
     }
 
-    /// Accessibility may have been allowed since, so ask again as the page opens.
+    /// Accessibility may have been allowed since, or an output connected, so look again as a page opens.
     func opened() async {
-        guard model.problem != nil else { return }
-        await listen()
-        send()
+        let before = model
+        model.outputs = Output.devices()
+        if model.problem != nil { await listen() }
+        if model != before { send() }
     }
 
     private func listen() async {

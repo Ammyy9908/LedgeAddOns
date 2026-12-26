@@ -3,5 +3,6 @@
 ## 0.1.0
 
 - Eight keyboard sounds, Smooth, Bumpy, Clicky, Heavy, Tight, Mellow, Full and Deep, for every key in any app, with their own Space, Return and Delete.
-- Volume, and a sound as keys come back up.
-- Go quiet while Music or Spotify plays, or without headphones.
+- Volume, pitch variation, and sounds as keys come back up, for modifier keys and for mouse clicks.
+- Play through any output or only headphones, and go quiet while Music, Spotify or VLC plays.
+- A keyboard shortcut that turns the sounds on and off.

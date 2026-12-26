@@ -4,14 +4,15 @@
     "protocolVersion": 2,
     "name": "Clack",
     "summary": "A keyboard sound for every key you press",
-    "description": "Make any keyboard sound like a mechanical one. Pick one of eight sounds from the notch, from Smooth and Clicky to Full and Deep, and each key you press plays it, in any app, with its own sound for Space, Return and Delete. Set the volume, choose whether keys sound as they come back up, and have it go quiet while music plays or when you have no headphones on. Ledge listens with Accessibility and tells Clack only that a key was pressed and whether it was Space, Return, Delete or another key; it never learns which letter. Keyboard sounds from Mechvibes.",
+    "description": "Make any keyboard sound like a mechanical one. Pick one of eight sounds from the notch, from Smooth and Clicky to Full and Deep, and each key you press plays it, in any app, with its own sound for Space, Return and Delete. Set the volume, vary the pitch a little, add sounds for modifier keys and mouse clicks, choose where it plays, and have it go quiet while music plays or when you have no headphones on. A keyboard shortcut turns it on and off. Ledge listens with Accessibility and tells Clack only that you pressed a key or clicked, and whether it was Space, Return, Delete, a modifier or another key; it never learns which letter. Keyboard sounds from Mechvibes.",
     "author": "Sumit",
     "capabilities": [
         "key-presses"
     ],
     "surfaces": [
         "notch-page",
-        "settings-page"
+        "settings-page",
+        "shortcut"
     ],
     "kit": {
         "minAPI": "0.39.0"

@@ -9,8 +9,13 @@ public struct Saved: Codable, Sendable, Equatable {
     public var volume = 0.6
     /// A quieter sound as each key comes back up.
     public var releases = true
+    /// How much each press differs in pitch, 0 to 1.
+    public var pitch = 0.0
+    public var modifiers = true
+    public var clicks = false
     public var quietWithMusic = false
-    public var headphonesOnly = false
+    /// `Output.system`, `Output.headphonesOnly`, or the UID of one sound output.
+    public var output = Output.system
     public init() {}
 
     public init(from decoder: Decoder) throws {
@@ -23,19 +28,28 @@ public struct Saved: Codable, Sendable, Equatable {
         volume = min(max(read(.volume, d.volume), 0), 1)
         releases = read(.releases, d.releases)
         quietWithMusic = read(.quietWithMusic, d.quietWithMusic)
-        headphonesOnly = read(.headphonesOnly, d.headphonesOnly)
+        pitch = min(max(read(.pitch, d.pitch), 0), 1)
+        modifiers = read(.modifiers, d.modifiers)
+        clicks = read(.clicks, d.clicks)
+        output = read(.output, d.output)
     }
 
     /// Whether a key should sound now.
     public func sounds(_ press: KeyPress, musicPlaying: Bool, headphones: Bool) -> Bool {
-        on && (press.isDown || releases) && !(quietWithMusic && musicPlaying) && (!headphonesOnly || headphones)
+        on && (press.isDown || releases) && (press.key != .modifier || modifiers) && (press.key != .click || clicks)
+            && !(quietWithMusic && musicPlaying) && (output != Output.headphonesOnly || headphones)
     }
+
+    /// How fast to play a press, given a random number from -1 to 1. At most about three semitones either way.
+    public func speed(_ random: Double) -> Double { 1 + random * pitch * 0.18 }
 }
 
 public struct ClackModel: Sendable, Equatable {
     public var saved: Saved
     /// Why Ledge can't listen, in its words, until it can.
     public var problem: String?
+    /// The Mac's sound outputs, as last looked up.
+    public var outputs: [Output.Device] = []
 
     public init(saved: Saved = Saved()) { self.saved = saved }
 
@@ -48,14 +62,19 @@ public struct ClackModel: Sendable, Equatable {
         case ("sound", .picked(let id)):
             guard let sound = Sound(rawValue: id) else { return nil }
             return choose(sound)
+        // The button on Clack's page, and its keyboard shortcut.
         case ("power", .pressed): saved.on.toggle()
         case ("on", .toggled(let on)): saved.on = on
         case ("level", .changed(let level)): saved.volume = min(max(level, 0), 1)
         case ("volume", .changed(let percent)): saved.volume = min(max(percent / 100, 0), 1)
-        case ("sample", .pressed): return saved.sound
+        case ("pitch", .changed(let percent)): saved.pitch = min(max(percent / 100, 0), 1)
+        // The play button beside the picker.
+        case ("sound", .pressed): return saved.sound
         case ("releases", .toggled(let on)): saved.releases = on
         case ("music", .toggled(let on)): saved.quietWithMusic = on
-        case ("headphones", .toggled(let on)): saved.headphonesOnly = on
+        case ("modifiers", .toggled(let on)): saved.modifiers = on
+        case ("clicks", .toggled(let on)): saved.clicks = on
+        case ("output", .picked(let id)): saved.output = id
         default: break
         }
         return nil
@@ -90,24 +109,33 @@ public struct ClackModel: Sendable, Equatable {
                          ])))
     }
 
+    public static let shortcut = AddOnShortcut("power", title: "Turn key sounds on or off", key: "K")
+
     public func settingsPage() -> SettingsPage {
-        SettingsPage([
-            SettingsSection("sound", footer: "Ledge tells Clack only that a key was pressed, and whether it was Space, Return or Delete. It never learns which letter. Password fields stay silent.", rows:
-                (problem.map { [SettingsRow.note("problem", $0)] } ?? []) + [
-                .toggle("on", "Sound for each key", isOn: saved.on),
-                .picker("sound", "Keyboard", options: Sound.allCases.map { .init($0.rawValue, "\($0.name): \($0.feel.lowercased())") }, selected: saved.sound.rawValue),
-                .button("sample", "Play", detail: "Hear it without typing."),
-                .slider("volume", "Volume", range: 0...100, step: 5, value: (saved.volume * 100).rounded(), unit: "%"),
-                .toggle("releases", "Sound as keys come back up", isOn: saved.releases),
+        // An output that's unplugged plays through the Mac's own until it's back, so that's what shows.
+        let choices = [Output.system, Output.headphonesOnly] + outputs.map(\.uid)
+        return SettingsPage([
+            SettingsSection("sound", title: "Sound", rows: (problem.map { [SettingsRow.note("problem", $0)] } ?? []) + [
+                .toggle("on", "Key sounds", detail: "The speaker button on Clack's page does the same, and so can a keyboard shortcut you set under Shortcuts.", isOn: saved.on),
+                .picker("sound", "Keyboard", options: Sound.allCases.map { .init($0.rawValue, "\($0.name): \($0.feel.lowercased())") },
+                        selected: saved.sound.rawValue, preview: true),
+                .slider("volume", "Volume", range: 0...100, value: (saved.volume * 100).rounded(), unit: "%"),
+                .slider("pitch", "Pitch variation", detail: "Makes each press a little higher or lower than the last, as on a real keyboard.",
+                        range: 0...100, step: 5, value: (saved.pitch * 100).rounded(), unit: "%"),
             ]),
-            SettingsSection("quiet", title: "Keep quiet", footer: "A Bluetooth or USB speaker counts as headphones, since the Mac can't tell them apart.", rows: [
-                .toggle("music", "While Music or Spotify plays", isOn: saved.quietWithMusic),
-                .toggle("headphones", "Without headphones", isOn: saved.headphonesOnly),
+            SettingsSection("behavior", title: "Behavior", footer: "Ledge tells Clack only that you pressed a key or clicked, and whether it was Space, Return, Delete, a modifier or another key. It never learns which letter. Password fields stay silent.", rows: [
+                .toggle("releases", "Sounds as keys come back up", isOn: saved.releases),
+                .toggle("modifiers", "Sounds for modifier keys", detail: "⌘, ⇧, ⌥, ⌃, fn and Caps Lock.", isOn: saved.modifiers),
+                .toggle("clicks", "Sounds for mouse clicks", isOn: saved.clicks),
+                .toggle("music", "Quiet while music plays", detail: "Stays silent while Music, Spotify or VLC plays. Needs macOS 14.2 or later.", isOn: saved.quietWithMusic),
+                .picker("output", "Play through", detail: "Headphones only stays silent on speakers. A Bluetooth or USB speaker counts as headphones, since the Mac can't tell them apart.",
+                        options: [.init(Output.system, "System output"), .init(Output.headphonesOnly, "Headphones only")] + outputs.map { .init($0.uid, $0.name) },
+                        selected: choices.contains(saved.output) ? saved.output : Output.system),
             ]),
-            SettingsSection("credits", title: "Sounds", rows: [
+            SettingsSection("credits", title: "Credits", rows: [
                 .link("mechvibes", "Keyboard sounds from Mechvibes", url: "https://mechvibes.com"),
                 .link("licence", "CC BY 4.0, trimmed for Clack", url: "https://creativecommons.org/licenses/by/4.0/"),
             ]),
-        ], keywords: ["keyboard", "typing", "sound", "mechanical", "click", "switch"])
+        ], keywords: ["keyboard", "typing", "sound", "mechanical", "click", "switch", "volume", "pitch"])
     }
 }

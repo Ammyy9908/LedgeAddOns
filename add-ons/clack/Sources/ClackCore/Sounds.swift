@@ -53,6 +53,15 @@ public enum Sound: String, Codable, Sendable, CaseIterable {
 }
 
 public enum Clip {
+    /// The same recording a little higher or lower: `speed` 1.1 is a tenth faster and higher.
+    public static func shifted(_ samples: [Float], speed: Double) -> [Float] {
+        guard samples.count > 1, speed > 0 else { return samples }
+        return (0..<max(Int(Double(samples.count - 1) / speed), 1)).map { index in
+            let at = Double(index) * speed, before = Int(at), part = Float(at - Double(before))
+            return samples[before] * (1 - part) + samples[min(before + 1, samples.count - 1)] * part
+        }
+    }
+
     /// How many different letter keys each keyboard was recorded with.
     public static let letters = 12
     static let names = ((0..<letters).map(String.init) + ["space", "return", "delete"]).flatMap { ["\($0).down", "\($0).up"] }
@@ -61,21 +70,23 @@ public enum Clip {
 /// Picks the recording for each key. Ledge says only that some letter went down, so each takes a recording at random,
 /// never the same twice running, and gives it back as that key comes up.
 public struct Hands: Sendable {
-    private var down: [String] = []
+    /// Kept apart, since Caps Lock never says it came up.
+    private var down: [KeyPress.Key: [String]] = [:]
     private var last: Int?
 
     public init() {}
 
     public mutating func clip(for press: KeyPress) -> String? {
-        guard press.key == .other else { return "\(press.key.rawValue).\(press.isDown ? "down" : "up")" }
+        guard [.other, .modifier, .click].contains(press.key) else { return "\(press.key.rawValue).\(press.isDown ? "down" : "up")" }
         if press.isDown {
             let pick = (0..<Clip.letters).filter { $0 != last }.randomElement()!
             last = pick
-            down.append(String(pick))
+            down[press.key, default: []].append(String(pick))
             // A release can go missing, such as when a password field takes the keyboard. Nobody holds more than ten.
-            if down.count > 10 { down.removeFirst() }
+            if down[press.key]!.count > 10 { down[press.key]!.removeFirst() }
             return "\(pick).down"
         }
-        return down.isEmpty ? nil : down.removeFirst() + ".up"
+        guard down[press.key]?.isEmpty == false else { return nil }
+        return down[press.key]!.removeFirst() + ".up"
     }
 }
