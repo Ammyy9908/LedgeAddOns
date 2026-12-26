@@ -1,10 +1,10 @@
 {
     "id": "bookmarks",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "protocolVersion": 2,
     "name": "Bookmarks",
     "summary": "Your links, a click away in the notch",
-    "description": "Drag a link onto the notch to keep it, and open it from a card with the site's own icon. Pin the ones you use most, sort the rest into folders and search them all. Tracking codes are removed as links are saved. Import and export the bookmarks file every browser uses. Names and icons come straight from the sites you save, which you can turn off; no other service sees your bookmarks.",
+    "description": "Drag a link onto the notch to keep it, and open it from a card with the site's own icon. Pin the ones you use most, sort the rest into folders and search them all. A widget keeps your pinned ones a press away, and your iPhone can open them on this Mac. Tracking codes are removed as links are saved. Import and export the bookmarks file every browser uses. Names and icons come straight from the sites you save, which you can turn off; no other service sees your bookmarks.",
     "author": "Sumit",
     "capabilities": [
         "shared-links",
@@ -14,8 +14,13 @@
     ],
     "surfaces": [
         "notch-page",
-        "settings-page"
+        "widget",
+        "settings-page",
+        "iphone"
     ],
+    "iphone": {
+        "group": "notes"
+    },
     "kit": {
         "minAPI": "0.38.0"
     },
