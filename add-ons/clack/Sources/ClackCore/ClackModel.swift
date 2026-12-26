@@ -51,10 +51,25 @@ public struct ClackModel: Sendable, Equatable {
     /// The Mac's sound outputs, as last looked up.
     public var outputs: [Output.Device] = []
 
+    public var installed = Set(Sound.allCases.filter { $0.source == nil })
+    public var installing: Set<Sound> = []
+    /// Sounds whose last install didn't work.
+    public var failed: Set<Sound> = []
+
     public init(saved: Saved = Saved()) { self.saved = saved }
 
-    /// Applies what the person did and returns the sound to play as a sample, if any.
-    public mutating func handle(_ event: SurfaceEvent) -> Sound? {
+    /// What's left to do after an event.
+    public enum Effect: Sendable, Equatable {
+        /// Play a few keys of it.
+        case sample(Sound)
+        /// Play it on the little keyboard on screen.
+        case preview(Sound)
+        case install(Sound)
+        case remove(Sound)
+    }
+
+    /// Applies what the person did and returns what else it asks for.
+    public mutating func handle(_ event: SurfaceEvent) -> Effect? {
         switch (event.control, event.action) {
         case ("sounds", .pressed):
             guard let sound = event.item.flatMap(Sound.init) else { return nil }
@@ -69,22 +84,53 @@ public struct ClackModel: Sendable, Equatable {
         case ("volume", .changed(let percent)): saved.volume = min(max(percent / 100, 0), 1)
         case ("pitch", .changed(let percent)): saved.pitch = min(max(percent / 100, 0), 1)
         // The play button beside the picker.
-        case ("sound", .pressed): return saved.sound
+        case ("sound", .pressed): return .preview(saved.sound)
         case ("releases", .toggled(let on)): saved.releases = on
         case ("music", .toggled(let on)): saved.quietWithMusic = on
         case ("modifiers", .toggled(let on)): saved.modifiers = on
         case ("clicks", .toggled(let on)): saved.clicks = on
         case ("output", .picked(let id)): saved.output = id
+        case (let row, .pressed) where row.hasPrefix(Self.row):
+            guard let sound = Sound(rawValue: String(row.dropFirst(Self.row.count))) else { return nil }
+            return listed(sound, event.item)
         default: break
         }
         return nil
     }
 
-    private mutating func choose(_ sound: Sound) -> Sound {
+    /// A button beside a sound in the list.
+    private mutating func listed(_ sound: Sound, _ button: String?) -> Effect? {
+        guard installed.contains(sound) else {
+            guard button == "install", installing.insert(sound).inserted else { return nil }
+            failed.remove(sound)
+            return .install(sound)
+        }
+        switch button {
+        case "play": return .preview(sound)
+        case "use": return choose(sound)
+        case "remove":
+            guard sound.source != nil else { return nil }
+            forget(sound)
+            return .remove(sound)
+        default: return nil
+        }
+    }
+
+    /// Takes a sound off the list of installed ones. The one in use goes back to the first.
+    public mutating func forget(_ sound: Sound) {
+        installed.remove(sound)
+        if saved.sound == sound { saved.sound = .smooth }
+    }
+
+    private mutating func choose(_ sound: Sound) -> Effect? {
+        guard installed.contains(sound) else { return nil }
         saved.sound = sound
         saved.on = true
-        return sound
+        return .sample(sound)
     }
+
+    private static let row = "sound."
+    private var choices: [Sound] { Sound.allCases.filter(installed.contains) }
 
     // MARK: What it shows
 
@@ -94,7 +140,7 @@ public struct ClackModel: Sendable, Equatable {
     }
 
     public func page() -> NotchPage {
-        let tiles = Sound.allCases.map { sound in
+        let tiles = choices.map { sound in
             let chosen = saved.on && sound == saved.sound
             return PageTile(sound.rawValue, title: sound.name, image: Keycap.png(sound, chosen: chosen),
                             detail: sound.feel + (chosen ? ", on" : ""))
@@ -113,12 +159,18 @@ public struct ClackModel: Sendable, Equatable {
 
     public func settingsPage() -> SettingsPage {
         // An output that's unplugged plays through the Mac's own until it's back, so that's what shows.
-        let choices = [Output.system, Output.headphonesOnly] + outputs.map(\.uid)
+        let playable = [Output.system, Output.headphonesOnly] + outputs.map(\.uid)
+        let keyboards = choices.map { SettingsRow.Option($0.rawValue, "\($0.name): \($0.feel.lowercased())") }
+        let list = SettingsSection("list", footer: "Install downloads a sound, about 30 KB, from the open-source project kbsim on GitHub. Nothing about you or your typing is sent.",
+                                   rows: Sound.allCases.map(row))
+        let sounds = SettingsRow.page("sounds", "Keyboard sounds", detail: "Play, use and install more",
+                                      image: Keycap.png(saved.sound, chosen: false), sections: [list])
         return SettingsPage([
             SettingsSection("sound", title: "Sound", rows: (problem.map { [SettingsRow.note("problem", $0)] } ?? []) + [
                 .toggle("on", "Key sounds", detail: "The speaker button on Clack's page does the same, and so can a keyboard shortcut you set under Shortcuts.", isOn: saved.on),
-                .picker("sound", "Keyboard", options: Sound.allCases.map { .init($0.rawValue, "\($0.name): \($0.feel.lowercased())") },
+                .picker("sound", "Keyboard", options: keyboards,
                         selected: saved.sound.rawValue, preview: true),
+                sounds,
                 .slider("volume", "Volume", range: 0...100, value: (saved.volume * 100).rounded(), unit: "%"),
                 .slider("pitch", "Pitch variation", detail: "Makes each press a little higher or lower than the last, as on a real keyboard.",
                         range: 0...100, step: 5, value: (saved.pitch * 100).rounded(), unit: "%"),
@@ -130,12 +182,30 @@ public struct ClackModel: Sendable, Equatable {
                 .toggle("music", "Quiet while music plays", detail: "Stays silent while Music, Spotify or VLC plays. Needs macOS 14.2 or later.", isOn: saved.quietWithMusic),
                 .picker("output", "Play through", detail: "Headphones only stays silent on speakers. A Bluetooth or USB speaker counts as headphones, since the Mac can't tell them apart.",
                         options: [.init(Output.system, "System output"), .init(Output.headphonesOnly, "Headphones only")] + outputs.map { .init($0.uid, $0.name) },
-                        selected: choices.contains(saved.output) ? saved.output : Output.system),
+                        selected: playable.contains(saved.output) ? saved.output : Output.system),
             ]),
             SettingsSection("credits", title: "Credits", rows: [
+                .link("kbsim", "Sounds you install, from kbsim (MIT)", url: "https://github.com/tplai/kbsim"),
                 .link("mechvibes", "Keyboard sounds from Mechvibes", url: "https://mechvibes.com"),
                 .link("licence", "CC BY 4.0, trimmed for Clack", url: "https://creativecommons.org/licenses/by/4.0/"),
             ]),
         ], keywords: ["keyboard", "typing", "sound", "mechanical", "click", "switch", "volume", "pitch"])
+    }
+
+    private func row(_ sound: Sound) -> SettingsRow {
+        let chosen = saved.on && sound == saved.sound
+        var detail = "\(sound.feel) · by \(sound.author)", buttons: [SettingsRow.ItemButton] = []
+        if installed.contains(sound) {
+            buttons = [.init("play", "Play", symbol: "play.fill")]
+            if !chosen { buttons.append(.init("use", "Use")) }
+            if sound.source != nil { buttons.append(.init("remove", "Remove", symbol: "trash")) }
+            if chosen { detail = "In use · " + detail }
+        } else if installing.contains(sound) {
+            detail = "Installing…"
+        } else {
+            if failed.contains(sound) { detail = "Couldn't download it. Check your connection and try again." }
+            buttons = [.init("install", "Install")]
+        }
+        return .item(Self.row + sound.rawValue, sound.name, detail: detail, image: Keycap.png(sound, chosen: chosen), buttons: buttons)
     }
 }

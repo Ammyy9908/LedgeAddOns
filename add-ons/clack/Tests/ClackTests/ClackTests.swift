@@ -9,7 +9,7 @@ private func event(_ control: String, _ action: SurfaceEvent.Action, item: Strin
 }
 
 @Test func everyKeyboardHasEveryClip() {
-    for sound in Sound.allCases {
+    for sound in Sound.allCases where sound.source == nil {
         let clips = sound.clips()
         #expect(Set(clips.keys) == Set(Clip.names))
         for (name, samples) in clips {
@@ -38,7 +38,7 @@ private func event(_ control: String, _ action: SurfaceEvent.Action, item: Strin
     var model = ClackModel()
     let press = KeyPress(.other, isDown: true)
     #expect(!model.saved.sounds(press, musicPlaying: false, headphones: true))
-    #expect(model.handle(event("sounds", .pressed, item: "clicky")) == .clicky)
+    #expect(model.handle(event("sounds", .pressed, item: "clicky")) == .sample(.clicky))
     #expect(model.saved.on && model.saved.sound == .clicky)
     #expect(model.saved.sounds(press, musicPlaying: true, headphones: false))
     #expect(model.handle(event("sounds", .pressed, item: "nope")) == nil)
@@ -103,7 +103,7 @@ private func event(_ control: String, _ action: SurfaceEvent.Action, item: Strin
     model.outputs = []
     try model.settingsPage().validate()
     #expect(shown() == Output.system && model.saved.output == "desk")
-    #expect(model.handle(event("sound", .pressed)) == model.saved.sound)
+    #expect(model.handle(event("sound", .pressed)) == .preview(model.saved.sound))
 }
 
 @Test func headphonesAreToldFromSpeakers() {
@@ -130,4 +130,46 @@ private func event(_ control: String, _ action: SurfaceEvent.Action, item: Strin
 @Test func settingsSurviveAFieldThatNoLongerReads() throws {
     let saved = try JSONDecoder().decode(Saved.self, from: Data(#"{"on":true,"sound":"gone","volume":7}"#.utf8))
     #expect(saved.on && saved.sound == .smooth && saved.volume == 1 && saved.releases)
+}
+
+@Test func aSoundIsInstalledBeforeItsUsedAndCanBeRemoved() throws {
+    var model = ClackModel()
+    func press(_ button: String) -> ClackModel.Effect? { model.handle(event("sound.alpaca", .pressed, item: button)) }
+    #expect(press("use") == nil && press("play") == nil && model.handle(event("sounds", .pressed, item: "alpaca")) == nil)
+    #expect(press("install") == .install(.alpaca))
+    #expect(press("install") == nil)  // Already on its way.
+    try model.settingsPage().validate()
+    model.installing = []
+    model.installed.insert(.alpaca)
+    #expect(press("play") == .preview(.alpaca) && press("use") == .sample(.alpaca) && model.saved.sound == .alpaca)
+    try model.settingsPage().validate()
+    try model.page().validate()
+    #expect(press("remove") == .remove(.alpaca) && model.saved.sound == .smooth)
+    // The ones Clack comes with stay.
+    #expect(model.handle(event("sound.deep", .pressed, item: "remove")) == nil && model.installed.contains(.deep))
+}
+
+@Test func anInstalledSoundFillsEveryClipAndHitsAtOnce() throws {
+    // Twenty silent milliseconds, a loud hit, then a long tail.
+    let raw = [Float](repeating: 0, count: 960) + (0..<20_000).map { 0.9 * exp(-Float($0) / 2_000) * ($0 % 2 == 0 ? 1 : -1) }
+    let samples = Recording.trimmed(raw, gain: 4)
+    let peak = samples.map { abs(Int($0)) }.max()!
+    #expect((15_000...22_000).contains(peak) && Double(samples.count) / Sound.rate < 0.2 && samples.last == 0)
+    #expect(samples.firstIndex { abs(Int($0)) >= peak * 3 / 10 }! < 96)
+    #expect(Recording.trimmed([0, 0], gain: 1) == [0])
+
+    let clips = Recording.clips(Dictionary(uniqueKeysWithValues: Recording.names.map { ($0, samples) }))
+    let packed = try #require(Clip.pack(clips))
+    #expect(Clip.unpack(packed) == clips && Set(clips.keys) == Set(Clip.names))
+    #expect(Clip.unpack(packed.dropLast(4)).isEmpty && Clip.pack([:]) == nil)
+
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let library = Library(folder: folder)
+    #expect(!library.installed().contains(.cream) && library.installed().contains(.smooth) && library.clips(.cream).isEmpty)
+    try FileManager.default.createDirectory(at: folder.appendingPathComponent("Sounds"), withIntermediateDirectories: true)
+    try packed.write(to: folder.appendingPathComponent("Sounds/cream.clack"))
+    #expect(library.installed().contains(.cream) && library.clips(.cream) == clips)
+    try library.remove(.cream)
+    #expect(!library.installed().contains(.cream))
 }

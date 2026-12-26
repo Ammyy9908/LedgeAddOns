@@ -5,3 +5,7 @@ cherrymx-black-abs, cherrymx-black-pbt, eg-crystal-purple, eg-oreo and topre-pur
 [Creative Commons Attribution 4.0 licence](https://creativecommons.org/licenses/by/4.0/).
 
 Changes: each key was cut from its pack, trimmed, matched in loudness and saved as 48 kHz mono.
+
+The sounds installed from Settings are not part of this package. Clack downloads them from
+[kbsim](https://github.com/tplai/kbsim), Copyright (c) Thomas Lai, under the MIT licence, then trims them and matches their
+loudness.

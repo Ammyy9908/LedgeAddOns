@@ -4,8 +4,20 @@ import LedgeKit
 /// The keyboards to choose from, named by how they feel.
 public enum Sound: String, Codable, Sendable, CaseIterable {
     case smooth, bumpy, clicky, heavy, tight, mellow, full, deep
+    // Installed from kbsim when asked for.
+    case panda, alpaca, blackInk, redInk, turquoise, cream, boxNavy, buckling, topre, blueAlps
 
-    public var name: String { rawValue.capitalized }
+    public var name: String {
+        switch self {
+        case .panda: "Holy Panda"
+        case .blackInk: "Black Ink"
+        case .redInk: "Red Ink"
+        case .boxNavy: "Box Navy"
+        case .buckling: "Buckling Spring"
+        case .blueAlps: "Blue Alps"
+        default: rawValue.capitalized
+        }
+    }
     public var feel: String {
         switch self {
         case .smooth: "Soft and quick"
@@ -16,6 +28,35 @@ public enum Sound: String, Codable, Sendable, CaseIterable {
         case .mellow: "Warm and gentle"
         case .full: "Big, with a low thud"
         case .deep: "Low and round"
+        case .panda: "Round, with a clear bump"
+        case .alpaca: "Smooth and light"
+        case .blackInk: "Smooth and dark"
+        case .redInk: "Smooth and bright"
+        case .turquoise: "Smooth and clean"
+        case .cream: "Dry and creamy"
+        case .boxNavy: "A thick, loud click"
+        case .buckling: "An old office keyboard"
+        case .topre: "A soft thock"
+        case .blueAlps: "A vintage click"
+        }
+    }
+
+    public var author: String { source == nil ? "Hai Nguyen" : "Thomas Lai" }
+
+    /// Where an installed sound comes from, and what brings it to the loudness of the others. Nil for Clack's own.
+    var source: (folder: String, gain: Double)? {
+        switch self {
+        case .panda: ("holypanda", 1.38)
+        case .alpaca: ("alpaca", 3.95)
+        case .blackInk: ("blackink", 2.05)
+        case .redInk: ("redink", 1.55)
+        case .turquoise: ("turquoise", 1.71)
+        case .cream: ("cream", 3.28)
+        case .boxNavy: ("boxnavy", 5.41)
+        case .buckling: ("buckling", 1.85)
+        case .topre: ("topre", 8.62)
+        case .blueAlps: ("bluealps", 1.04)
+        default: nil
         }
     }
 
@@ -29,27 +70,15 @@ public enum Sound: String, Codable, Sendable, CaseIterable {
         case .mellow: mellowSound
         case .full: fullSound
         case .deep: deepSound
+        default: ""
         }
     }
 
     /// Samples a second in every clip: mono, 16-bit.
     public static let rate = 48_000.0
 
-    /// The recordings by name, such as "3.down" or "space.up". Each is its length in bytes, then its samples.
-    public func clips() -> [String: [Int16]] {
-        guard let data = Data(base64Encoded: packed) else { return [:] }
-        var clips: [String: [Int16]] = [:]
-        var at = 0
-        for name in Clip.names {
-            guard at + 4 <= data.count else { return [:] }
-            let length = (0..<4).reduce(0) { $0 | Int(data[at + $1]) << (8 * $1) }
-            at += 4
-            guard length % 2 == 0, at + length <= data.count else { return [:] }
-            clips[name] = stride(from: at, to: at + length, by: 2).map { Int16(bitPattern: UInt16(data[$0]) | UInt16(data[$0 + 1]) << 8) }
-            at += length
-        }
-        return clips
-    }
+    /// The recordings Clack comes with, by name, such as "3.down" or "space.up".
+    public func clips() -> [String: [Int16]] { Data(base64Encoded: packed).map(Clip.unpack) ?? [:] }
 }
 
 public enum Clip {
@@ -64,6 +93,32 @@ public enum Clip {
 
     /// How many different letter keys each keyboard was recorded with.
     public static let letters = 12
+    /// Every clip in the order of `names`, each its length in bytes, then its samples. Nil when one is missing.
+    static func pack(_ clips: [String: [Int16]]) -> Data? {
+        var data = Data()
+        for name in names {
+            guard let samples = clips[name] else { return nil }
+            withUnsafeBytes(of: UInt32(samples.count * 2).littleEndian) { data.append(contentsOf: $0) }
+            for sample in samples { withUnsafeBytes(of: sample.littleEndian) { data.append(contentsOf: $0) } }
+        }
+        return data
+    }
+
+    /// Empty when it doesn't read as `pack` wrote it.
+    static func unpack(_ data: Data) -> [String: [Int16]] {
+        var clips: [String: [Int16]] = [:]
+        var at = 0
+        for name in names {
+            guard at + 4 <= data.count else { return [:] }
+            let length = (0..<4).reduce(0) { $0 | Int(data[at + $1]) << (8 * $1) }
+            at += 4
+            guard length % 2 == 0, at + length <= data.count else { return [:] }
+            clips[name] = stride(from: at, to: at + length, by: 2).map { Int16(bitPattern: UInt16(data[$0]) | UInt16(data[$0 + 1]) << 8) }
+            at += length
+        }
+        return clips
+    }
+
     static let names = ((0..<letters).map(String.init) + ["space", "return", "delete"]).flatMap { ["\($0).down", "\($0).up"] }
 }
 

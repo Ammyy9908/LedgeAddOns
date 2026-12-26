@@ -1,3 +1,4 @@
+import AppKit
 import AVFoundation
 import ClackCore
 import Foundation
@@ -15,6 +16,9 @@ final class Player: @unchecked Sendable {
     private var next = 0
     private var clips: [String: AVAudioPCMBuffer] = [:]
     private var loaded: Sound?
+    /// The sound being played without being in use.
+    private var other: (sound: Sound, clips: [String: AVAudioPCMBuffer])?
+    private var library: Library?
     private var hands = Hands()
     private var saved = Saved()
     private var lastSound = DispatchTime.now(), lastLook: DispatchTime?
@@ -45,18 +49,28 @@ final class Player: @unchecked Sendable {
         }
     }
 
+    func open(_ library: Library) { queue.async { self.library = library } }
+
     func press(_ press: KeyPress) {
         queue.async { [self] in
             guard let clip = hands.clip(for: press) else { return }
             look()
-            if saved.sounds(press, musicPlaying: music, headphones: headphones) { play(clip) }
+            if saved.sounds(press, musicPlaying: music, headphones: headphones) { play(clips[clip]) }
         }
     }
 
-    /// A few keys of the chosen sound, however quiet the settings keep it.
-    func sample() {
+    /// A few keys of a sound, however quiet the settings keep it.
+    func sample(_ sound: Sound) {
         for (step, name) in ["1", "5", "3", "space", "9", "return"].enumerated() {
-            queue.asyncAfter(deadline: .now() + 0.05 + Double(step) * 0.12) { self.play("\(name).down") }
+            play("\(name).down", of: sound, after: 0.05 + Double(step) * 0.12)
+        }
+    }
+
+    func play(_ name: String, of sound: Sound, after delay: Double = 0) {
+        queue.asyncAfter(deadline: .now() + delay) { [self] in
+            if sound == loaded { play(clips[name]); return }
+            if other?.sound != sound { other = (sound, buffers(sound)) }
+            play(other?.clips[name])
         }
     }
 
@@ -65,7 +79,11 @@ final class Player: @unchecked Sendable {
     private func load(_ sound: Sound) {
         guard loaded != sound else { return }
         loaded = sound
-        clips = sound.clips().compactMapValues { buffer($0.map { Float($0) / 32768 }) }
+        clips = buffers(sound)
+    }
+
+    private func buffers(_ sound: Sound) -> [String: AVAudioPCMBuffer] {
+        (library?.clips(sound) ?? sound.clips()).compactMapValues { buffer($0.map { Float($0) / 32768 }) }
     }
 
     /// Looks at the output and the music apps at most every two seconds, and only when a setting asks.
@@ -76,8 +94,8 @@ final class Player: @unchecked Sendable {
         if saved.output == Output.headphonesOnly { headphones = Output.headphones() }
     }
 
-    private func play(_ name: String) {
-        guard let clip = clips[name], saved.volume > 0, start() else { return }
+    private func play(_ clip: AVAudioPCMBuffer?) {
+        guard let clip, saved.volume > 0, start() else { return }
         lastSound = .now()
         let player = players[next]
         next = (next + 1) % players.count
@@ -146,6 +164,7 @@ final class Player: @unchecked Sendable {
 actor Clack {
     private var model = ClackModel()
     private let player: Player
+    private var library: Library?
 
     init(player: Player) { self.player = player }
 
@@ -153,6 +172,13 @@ actor Clack {
         do {
             if let saved = try await LedgeHost.value(Saved.self, forKey: "clack") { model = ClackModel(saved: saved) }
         } catch { AddOnSession.log("Settings unavailable", level: .error) }
+        do {
+            let library = Library(folder: try await LedgeHost.dataFolder())
+            self.library = library
+            player.open(library)
+            model.installed = library.installed()
+        } catch { AddOnSession.log("The sounds folder is unavailable", level: .error) }
+        if !model.installed.contains(model.saved.sound) { model.forget(model.saved.sound) }
         player.use(model.saved)
         model.outputs = Output.devices()
         AddOnSession.show(shortcuts: [ClackModel.shortcut])
@@ -162,14 +188,39 @@ actor Clack {
 
     func handle(_ event: SurfaceEvent) async {
         let before = model
-        let sample = model.handle(event)
+        let effect = model.handle(event)
         if model.saved != before.saved {
             player.use(model.saved)
             if model.saved.on != before.saved.on || model.problem != nil { await listen() }
             do { try await LedgeHost.set(model.saved, forKey: "clack") } catch { AddOnSession.log("Couldn't save", level: .error) }
         }
-        if sample != nil { player.sample() }
         if model != before { send() }
+        switch effect {
+        case .sample(let sound): player.sample(sound)
+        case .preview(let sound): await Preview.shared.play(sound, on: player)
+        case .install(let sound): await install(sound)
+        case .remove(let sound):
+            do { try library?.remove(sound) } catch {
+                // Still there, so say so.
+                AddOnSession.log("Couldn't remove \(sound.name)", level: .error)
+                model.installed.insert(sound)
+                send()
+            }
+        case nil: break
+        }
+    }
+
+    private func install(_ sound: Sound) async {
+        do {
+            guard let library else { throw Library.Unavailable() }
+            try await library.install(sound)
+            model.installed.insert(sound)
+        } catch {
+            AddOnSession.log("Couldn't install \(sound.name)", level: .error)
+            model.failed.insert(sound)
+        }
+        model.installing.remove(sound)
+        send()
     }
 
     /// Accessibility may have been allowed since, or an output connected, so look again as a page opens.
@@ -201,4 +252,7 @@ handlers.deactivate = { player.stop() }
 handlers.onEvent = { await clack.handle($0) }
 handlers.onKeyPress = { player.press($0) }
 handlers.onVisibilityChange = { if $0.isVisible(Surface.notchPage) || $0.isVisible(Surface.settingsPage) { await clack.opened() } }
-exit(await AddOnSession.run(id: "clack", handlers: handlers))
+Task.detached { [handlers] in exit(await AddOnSession.run(id: "clack", handlers: handlers)) }
+// For the preview's window. Clack has no Dock icon or menus.
+NSApplication.shared.setActivationPolicy(.accessory)
+NSApplication.shared.run()
