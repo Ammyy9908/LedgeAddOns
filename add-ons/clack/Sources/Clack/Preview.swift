@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 final class Preview {
     static let shared = Preview()
-    private static let line = "Hi, I'm Clack"
+    private static let line = "Hi, I'm Ledge"
 
     private let state = Typing()
     private var panel: NSPanel?
