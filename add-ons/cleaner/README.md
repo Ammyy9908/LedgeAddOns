@@ -21,6 +21,9 @@ Tap a row to check or uncheck it, then press **Move to Trash**. **Put Back** on 
 Sizes app caches, logs, Xcode build data (DerivedData), device support files, and developer caches (simulator, npm,
 Gradle, `~/.cache`). Caches, logs and Xcode build data start checked. Emptying the Trash is what frees the space.
 
+The **Storage** widget shows free and used space and how much could go. Its **Clean up** button opens this list; nothing
+moves from the widget itself.
+
 ## Scheduled cleaning
 
 In Settings, **Clean automatically**, weekly or monthly, moves app caches and logs nobody used in three days to the

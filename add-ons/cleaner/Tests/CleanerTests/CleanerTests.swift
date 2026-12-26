@@ -83,3 +83,16 @@ private let app = App(url: URL(fileURLWithPath: "/nonexistent/Some Editor.app"),
     #expect(Trash.putBack(result.moved) == 1)
     #expect(FileManager.default.fileExists(atPath: url.appendingPathComponent("a").path))
 }
+
+@Test func storageWidgetCountsUsedSpaceAndNamesTheBiggestParts() {
+    #expect(Disk(free: 25, total: 100).usedFraction == 0.75)
+    #expect(Disk(free: 120, total: 100).used == 0)
+    #expect(Disk(free: 0, total: 0).usedFraction == 0)
+    func category(_ title: String, _ size: Int64) -> CleanerCore.Category {
+        Category(id: title, title: title, items: [], size: size, checked: true)
+    }
+    let summary = Storage.summary([category("Logs", 1_000_000), category("Xcode build data", 5_000_000_000), category("App caches", 2_000_000_000)])
+    #expect(summary.total.contains("7") && summary.parts.hasPrefix("Xcode build data") && summary.parts.contains("App caches"))
+    #expect(!summary.parts.contains("Logs"))
+    #expect(Storage.summary([category("Logs", 0)]).total == "Nothing to clean up")
+}

@@ -147,6 +147,37 @@ public enum Storage {
     }
 }
 
+/// The Mac's own disk.
+public struct Disk: Sendable, Equatable {
+    /// Free space as Finder counts it: with what macOS would clear to make room.
+    public var free: Int64
+    public var total: Int64
+
+    public init(free: Int64, total: Int64) {
+        self.free = free
+        self.total = total
+    }
+
+    public init?(at home: URL) {
+        let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeTotalCapacityKey])
+        guard let free = values?.volumeAvailableCapacityForImportantUsage, let total = values?.volumeTotalCapacity, total > 0 else { return nil }
+        self.init(free: free, total: Int64(total))
+    }
+
+    public var used: Int64 { max(0, total - free) }
+    public var usedFraction: Double { total > 0 ? min(1, Double(used) / Double(total)) : 0 }
+}
+
+extension Storage {
+    /// What a cleanup could move, and its biggest parts, for the Storage widget.
+    public static func summary(_ categories: [Category]) -> (total: String, parts: String) {
+        let found = categories.filter { $0.size > 0 }.sorted { $0.size > $1.size }
+        guard !found.isEmpty else { return ("Nothing to clean up", "") }
+        return ("Up to \(Sizes.text(found.reduce(0) { $0 + $1.size })) to clean up",
+                found.prefix(2).map { "\($0.title) \(Sizes.text($0.size))" }.joined(separator: " · "))
+    }
+}
+
 public enum Sizes {
     /// Bytes a file or folder takes on disk.
     public static func of(_ url: URL) -> Int64? {

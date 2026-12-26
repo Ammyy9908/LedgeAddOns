@@ -21,6 +21,12 @@ actor Cleaner {
     /// The last move to the Trash, for Put Back.
     private var lastMoved: [Trash.Moved] = []
 
+    // The Storage widget
+    private var disk: Disk?
+    private var found: [CleanerCore.Category]?
+    private var foundAt = Date.distantPast
+    private var sizing = false
+
     // Settings
     private var automatic = false
     private var every = "weekly"
@@ -32,6 +38,7 @@ actor Cleaner {
         every = (try? await LedgeHost.value(String.self, forKey: "every")) ?? "weekly"
         lastAutomatic = (try? await LedgeHost.value(Double.self, forKey: "lastAutomatic")).map(Date.init(timeIntervalSince1970:))
         show()
+        showWidget()
         // Scheduled cleaning runs while nobody looks, by design: it checks once an hour whether it's due.
         timer = Task {
             while !Task.isCancelled {
@@ -54,6 +61,15 @@ actor Cleaner {
         case (Surface.settingsPage, "every", .picked(let choice)):
             every = choice
             try? await LedgeHost.set(choice, forKey: "every")
+        case (Surface.widget, "cleanup", .pressed):
+            // Opens the list to choose from; nothing moves from the widget.
+            do { try await LedgeHost.showPage() } catch {
+                AddOnSession.log("Couldn't open Cleaner's page: \(error)")
+                return
+            }
+            notice = nil
+            await openStorage()
+            return
         case (Surface.notchPage, PageScreen.backControl, .pressed):
             notice = nil
             screen = screen == .review && !apps.isEmpty ? .apps : .home
@@ -76,6 +92,7 @@ actor Cleaner {
             let back = Trash.putBack(lastMoved)
             lastMoved = []
             notice = "Put back \(back) \(back == 1 ? "item" : "items")"
+            foundAt = .distantPast
         default:
             return
         }
@@ -152,6 +169,9 @@ actor Cleaner {
         show()
         let home = self.home
         categories = await Task.detached { Storage.scan(home: home) }.value
+        found = categories
+        foundAt = Date()
+        showWidget()
         busy = nil
         if categories.isEmpty { notice = "Nothing to clean up" }
         show()
@@ -195,6 +215,8 @@ actor Cleaner {
     }
 
     private func finish(_ result: (moved: [Trash.Moved], failed: [URL]), bytes: Int64) {
+        // What's left is sized again the next time the widget is seen.
+        foundAt = .distantPast
         lastMoved = result.moved
         // Items that stayed are still in place, so their size is still measurable.
         let size = Sizes.text(max(0, bytes - result.failed.reduce(0) { $0 + (Sizes.of($1) ?? 0) }))
@@ -218,6 +240,44 @@ actor Cleaner {
         // ledgekit:allow logs-content — a count and a size, never names or paths.
         AddOnSession.log("Scheduled cleaning moved \(moved.count) items, \(Sizes.text(bytes)), to the Trash")
         show()
+    }
+
+    // MARK: The Storage widget
+
+    /// Reads the disk each time the widget comes on screen, and sizes what could go at most every ten minutes.
+    func visibility(_ visible: SurfaceVisibility) async {
+        guard visible.isVisible(Surface.widget) else { return }
+        showWidget()
+        guard !sizing, Date().timeIntervalSince(foundAt) > 600 else { return }
+        sizing = true
+        let home = self.home
+        found = await Task.detached(priority: .utility) { Storage.scan(home: home) }.value
+        foundAt = Date()
+        sizing = false
+        showWidget()
+    }
+
+    private func showWidget() {
+        disk = Disk(at: home)
+        AddOnSession.show(widgets: [Widget("storage", title: "Storage", symbol: "internaldrive", size: .medium, content: storage())])
+    }
+
+    private func storage() -> WidgetNode {
+        let summary = found.map(Storage.summary)
+        return .vstack(spacing: 8, children: [
+            .hstack(spacing: 6, children: [
+                .text(disk.map { "\(Sizes.text($0.free)) free" } ?? "Storage", style: .title),
+                .spacer,
+                .text(disk.map { "\(Sizes.text($0.used)) of \(Sizes.text($0.total)) used" } ?? "", style: .secondary),
+            ]),
+            .progress(disk?.usedFraction ?? 0, label: nil),
+            .hstack(spacing: 6, children: [
+                .text(summary?.total ?? "Sizing what can go…", style: .body),
+                .spacer,
+                .button(id: "cleanup", title: "Clean up", symbol: "sparkles"),
+            ]),
+            .text(summary?.parts ?? "Caches, logs and developer data", style: .caption),
+        ])
     }
 
     // MARK: Drawing
@@ -296,5 +356,6 @@ var handlers = AddOnHandlers()
 handlers.activate = { await addOn.start() }
 handlers.deactivate = { await addOn.stop() }
 handlers.onEvent = { event in await addOn.handle(event) }
+handlers.onVisibilityChange = { visible in await addOn.visibility(visible) }
 handlers.onShare = { shared in await addOn.share(shared) }
 exit(await AddOnSession.run(id: "cleaner", handlers: handlers))

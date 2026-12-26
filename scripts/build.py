@@ -23,6 +23,13 @@ entries = []
 # Apple Music Controls ships its QueueBridge dynamic library under the manifest's executable name.
 
 
+def added(addon_id):
+    """The day the add-on's manifest first reached this branch, which is when it came to the Store."""
+    days = subprocess.check_output(["git", "log", "--diff-filter=A", "--format=%cs", "--", f"add-ons/{addon_id}/addon.json"],
+                                   cwd=root, text=True).split()
+    return days[-1]
+
+
 def record(destination):
     data = destination.read_bytes()
     assert len(data) <= 32 * 1024 * 1024
@@ -114,7 +121,7 @@ for addon_id, decision in decisions.items():
     # Capabilities are open: validate.py checked the names, and Ledge grants only those it supports.
     entries.append({"id": addon_id, "name": manifest["name"], "summary": manifest["summary"],
                     "version": manifest["version"], "architectures": ["arm64", "x86_64"],
-                    "requires": validate.requirements(manifest),
+                    "requires": validate.requirements(manifest), "added": added(addon_id),
                     "files": files, **({"styledIcon": styled_icon} if styled_icon else {}),
                     **({"platforms": manifest["platforms"]} if "platforms" in manifest else {}),
                     **({"listing": listing} if listing is not None else {})})

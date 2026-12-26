@@ -2,6 +2,12 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.2.0
+
+- A Storage widget: free and used space, what could be cleaned up, and a Clean up button that opens the list to choose
+  from. It goes on the notch's Widgets page and Home, and in the Command Center with a Ledge that shows widgets there.
+- Asks for notch control, which that button uses to open Cleaner's page.
+
 ## 0.1.1
 
 - Store build signed with Developer ID and notarized.
