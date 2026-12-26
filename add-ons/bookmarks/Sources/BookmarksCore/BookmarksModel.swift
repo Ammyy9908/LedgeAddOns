@@ -117,6 +117,11 @@ public struct BookmarksModel: Sendable {
     /// What the press asks of the program, and the bookmarks it added that need a name.
     public mutating func handle(_ event: SurfaceEvent) -> (effect: Effect?, unnamed: [String]) {
         if event.surface == Surface.settingsPage { return (settings(event), []) }
+        // Opening from the widget leaves the page as it was.
+        if event.surface == Surface.widget {
+            guard event.action == .pressed, event.control.hasPrefix(Self.opening) else { return (nil, []) }
+            return (library[String(event.control.dropFirst(Self.opening.count))].map { .open($0.url) }, [])
+        }
         switch event.action {
         case .edited(let text):
             if event.control == "find" { if query != nil { query = text } } else if event.control == "field" { draft = text; notice = nil }
@@ -376,6 +381,30 @@ public struct BookmarksModel: Sendable {
     }
 
     private func count(_ number: Int) -> String { "\(number) bookmark\(number == 1 ? "" : "s")" }
+
+    // MARK: Widget
+
+    /// A widget button's id is this, then the bookmark's id.
+    private static let opening = "open:"
+
+    /// The pinned bookmarks, or the latest ones until there are some. Each opens with a press.
+    public func widget() -> Widget {
+        let pinned = library.bookmarks.filter(\.isPinned)
+        func lines(_ length: Int, sites: Bool) -> [WidgetNode] {
+            if isLocked { return [.text("Can't read your bookmarks", style: .secondary)] }
+            if library.bookmarks.isEmpty { return [.text("No bookmarks yet", style: .secondary)] }
+            return [.text(pinned.isEmpty ? count(library.bookmarks.count) : "\(pinned.count) pinned", style: .secondary)]
+                + (pinned.isEmpty ? library.bookmarks : pinned).prefix(3).map { mark in
+                    let host = Links.host(mark.url)
+                    let name = mark.name.count > length ? mark.name.prefix(length - 1) + "…" : mark.name[...]
+                    let icon = icons[host].flatMap { $0.isEmpty ? nil : $0 }.map { WidgetNode.image($0, size: 18) } ?? .symbol("bookmark", size: 13)
+                    return .hstack(spacing: 8, children: [icon, .button(id: Self.opening + mark.id, title: String(name), symbol: nil), .spacer]
+                        + (sites ? [.text(String(host.prefix(24)), style: .caption)] : []))
+                }
+        }
+        return Widget("bookmarks", title: "Bookmarks", symbol: "bookmark", size: .medium, content: .vstack(spacing: 8, children: lines(28, sites: true)),
+                      compactContent: .vstack(spacing: 8, children: lines(16, sites: false)))
+    }
 
     // MARK: Settings
 

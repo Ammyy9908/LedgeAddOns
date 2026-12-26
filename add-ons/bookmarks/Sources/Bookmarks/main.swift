@@ -76,6 +76,7 @@ actor BookmarksAddOn {
 
     private func show() {
         AddOnSession.show(notchPage: model.page())
+        AddOnSession.show(widgets: [model.widget()])
         AddOnSession.show(model.settingsPage())
     }
 

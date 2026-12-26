@@ -289,6 +289,29 @@ private func url(_ text: String) -> URL { URL(string: text)! }
         try model.page().validate()
     }
 
+    @Test func theWidgetShowsPinnedOnesAndOpensThem() throws {
+        var model = BookmarksModel()
+        func buttons() -> [String] {
+            guard case .vstack(_, let lines) = model.widget().content else { return [] }
+            return lines.flatMap { line -> [String] in
+                guard case .hstack(_, let parts) = line else { return [] }
+                return parts.compactMap { if case .button(let id, _, _) = $0 { id } else { nil } }
+            }
+        }
+        #expect(buttons().isEmpty)
+        model = filled()
+        let ids = model.library.bookmarks.map(\.id)
+        #expect(buttons() == ids.map { "open:" + $0 })
+        _ = model.handle(press("pin", ids[1]))
+        _ = model.handle(press("add"))
+        let page = model.page()
+        #expect(buttons() == ["open:" + ids[1]])
+        #expect(model.handle(SurfaceEvent(surface: Surface.widget, widget: "bookmarks", control: "open:" + ids[1], action: .pressed)).effect == .open(model.library.bookmarks[1].url))
+        #expect(model.handle(SurfaceEvent(surface: Surface.widget, widget: "bookmarks", control: "open:gone", action: .pressed)).effect == nil)
+        // What was being typed on the page is still there.
+        #expect(model.page() == page)
+    }
+
     @Test func anyNumberOfFoldersCanBeChosen() throws {
         var model = filled()
         let id = model.library.bookmarks[0].id
