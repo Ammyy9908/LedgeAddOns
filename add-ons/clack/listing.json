@@ -1,10 +1,12 @@
 {
   "developer": "Sumit",
   "category": "Media",
-  "availability": "Free · needs a Ledge with LedgeKit 0.39 · macOS 14 or later",
+  "availability": "Free · needs Ledge 1.5 or later · macOS 14 or later",
   "description": "Clack makes any keyboard sound like a mechanical one. Pick a sound from the notch: Smooth is soft and quick, Bumpy has a small bump, Clicky is sharp, Heavy is low and firm, Tight is short and dry, Mellow is warm and gentle, Full is big with a low thud, and Deep is low and round. Ten more, such as Holy Panda, Cream and Buckling Spring, install from a list in Settings, where a small keyboard on screen types a line to let you hear each one. Each key you press plays your sound, in any app, and Space, Return and Delete have sounds of their own. Set the volume, vary the pitch a little from press to press, choose whether keys also sound as they come back up, and add sounds for modifier keys and mouse clicks. Play through any output, only through headphones, or go quiet while Music, Spotify or VLC plays. A keyboard shortcut turns it on and off. Ledge listens for keys with Accessibility, so allow Ledge there. It tells Clack only that a key or mouse button went down or up, and whether it was Space, Return, Delete, a modifier or another key; Clack never learns which letter, or where you typed or clicked. Password fields stay silent. Going quiet for music needs macOS 14.2. Keyboard sounds from Mechvibes (https://mechvibes.com), recorded by Hai Nguyen, trimmed, under CC BY 4.0. The ones you install come from kbsim (https://github.com/tplai/kbsim) by Thomas Lai, under the MIT licence; Clack downloads them from GitHub only when you press Install, about 30 KB each, and sends nothing about you.",
   "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
   "screenshots": [
-    "Store/Page.png"
+    "Store/Page.png",
+    "Store/Sounds.png",
+    "Store/Preview.png"
   ]
 }
