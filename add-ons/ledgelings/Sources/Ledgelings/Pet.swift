@@ -430,7 +430,7 @@ final class Pet: NSObject {
         }
         for nudge in Nudge.allCases {
             guard let minutes = every(nudge), nudge != .own || !reminder.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
-            let busy = claude.work() == .asking || isNapping || held || flight != nil || wings != nil || round != nil || isQuiet || (offered ?? nudge) != nudge
+            let busy = claude.work().isAsking || isNapping || held || flight != nil || wings != nil || round != nil || isQuiet || (offered ?? nudge) != nudge
             switch breaks[nudge, default: Break()].check(at: now, every: Double(minutes) * 60, idle: idle, busy: busy) {
             case .ask: speech.say(question(nudge), symbol: nudge.symbol, for: Break.waits)
             case .letGo: speech.hush()
@@ -465,9 +465,9 @@ final class Pet: NSObject {
         if isQuiet != wasQuiet {
             wasQuiet.toggle()
             // A call began over what it was saying, or ended with Claude still waiting.
-            if wasQuiet { speech.hush() } else if claude.work() == .asking { sayClaudeNeedsYou() }
+            if wasQuiet { speech.hush() } else if claude.work().isAsking { sayClaudeNeedsYou() }
         }
-        guard now.timeIntervalSince(chat.checked) > 5, !isQuiet, !isNapping, !card.isVisible, round == nil, asked == nil, offered == nil, claude.work() != .asking else { return }
+        guard now.timeIntervalSince(chat.checked) > 5, !isQuiet, !isNapping, !card.isVisible, round == nil, asked == nil, offered == nil, !claude.work().isAsking else { return }
         chat.checked = now
         let mood = care.mood(at: now), heat = ProcessInfo.processInfo.thermalState
         guard let remark = chat.now.check(at: now, idle: idle, mood: mood, hot: heat == .serious || heat == .critical), says(remark) else { return }
@@ -482,7 +482,10 @@ final class Pet: NSObject {
         speech.say(line, symbol: symbol, for: 5)
     }
 
-    private func sayClaudeNeedsYou() { speech.say("Claude needs you", symbol: "hand.raised.fill", for: 30 * 60) }
+    private func sayClaudeNeedsYou() {
+        guard case .asking(let folder) = claude.work() else { return }
+        speech.say(ClaudeWatch.Work.needsYou(in: folder), symbol: "hand.raised.fill", for: 30 * 60)
+    }
 
     /// Its click: part of a game, yes to a break it just offered, else its card.
     func pressed() {
@@ -530,7 +533,7 @@ final class Pet: NSObject {
             case .asking:
                 if !isQuiet { sayClaudeNeedsYou(); play(.needsYou) }
             case .working:
-                if before == .idle { if !isQuiet { speech.say("Claude is on it…", symbol: "sparkles", for: 3) } } else if before == .asking { speech.hush() }
+                if before == .idle { if !isQuiet { speech.say("Claude is on it…", symbol: "sparkles", for: 3) } } else if before.isAsking { speech.hush() }
             case .idle: speech.hush()
             }
             card.refresh()

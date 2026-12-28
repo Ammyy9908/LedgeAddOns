@@ -134,7 +134,7 @@ enum NotchCard {
     private static func words(_ pet: Pet) -> String {
         guard pet.saved.visible else { return "Put away" }
         switch pet.claudeIsAt {
-        case .asking: return "Claude needs you"
+        case .asking(let folder): return ClaudeWatch.Work.needsYou(in: folder)
         case .working(let step): return step?.text ?? "Working with Claude"
         case .idle: return pet.isNapping ? "Napping" : pet.care.mood().words
         }
