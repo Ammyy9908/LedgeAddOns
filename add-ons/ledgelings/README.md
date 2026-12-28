@@ -27,7 +27,7 @@ Small pets for the edge of your screen.
 - **Breaks:** choose how often your pet asks you to stretch, rest your eyes or drink some water. Click it to start, or leave
   it and it lets go. Five minutes away counts as a break. Off until you turn them on. Write a reminder of your own too.
 - **Claude Code:** once connected, it gets its laptop out while Claude works, with the step beside it. It says when Claude
-  needs you, and leaps when Claude is done.
+  needs you and in which folder, and leaps when Claude is done.
 - **What it tells you:** when it wants a snack or a game, good morning, welcome back, when it's late, when the Mac runs hot
   and when the battery is low. Each has a switch.
 - **Quiet during calls:** while the microphone is on, it keeps those, its sounds and Claude's steps to itself. It only asks
@@ -39,9 +39,10 @@ Small pets for the edge of your screen.
 
 **Connect** adds hooks to `~/.claude/settings.json` and leaves everything else in it. The file as it was is saved beside it
 as `settings.json.ledgelings-backup`. **Disconnect** takes the hooks out, and so does removing the add-on. It works beside
-the Agents add-on: each has its own hooks. Sessions already open may need a restart to pick them up.
+the Agents add-on: each has its own hooks. Sessions already open may need a restart to pick them up. An update that
+listens to more adds its hooks when it starts, with the same backup, if you're connected.
 
-The hooks tell Ledgelings which tool Claude Code is using. File names show without their folder, and commands show only
+The hooks tell Ledgelings which tool Claude Code is using. A session that needs you shows by its folder's name. File names show without their folder, and commands show only
 their first two plain words, so a password in a command never does. None of it is saved, and nothing leaves this Mac.
 
 Your pet doesn't answer Claude Code. Permission prompts stay where they are.

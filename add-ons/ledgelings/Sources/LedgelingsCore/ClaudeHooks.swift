@@ -11,9 +11,19 @@ public enum ClaudeHooks {
 
     /// The events it listens to, and whether they take a tool matcher.
     static let events: [(name: String, matcher: Bool)] = [
-        ("UserPromptSubmit", false), ("PreToolUse", true), ("PostToolUse", true), ("PermissionRequest", true),
-        ("Notification", false), ("Stop", false), ("SessionEnd", false),
+        ("UserPromptSubmit", false), ("PreToolUse", true), ("PostToolUse", true), ("PostToolUseFailure", true),
+        ("PermissionRequest", true), ("Notification", false), ("Stop", false), ("SessionEnd", false), ("Interrupt", false),
     ]
+
+    /// Whether Claude Code at this path knows Interrupt. Before 2.1.335 it warns about the name each time it starts.
+    /// shortcut: reads the version from the path, as its installer and Homebrew have it; an npm install counts as older.
+    public static func knowsInterrupt(_ path: String) -> Bool {
+        path.split(separator: "/").contains {
+            let parts = $0.split(separator: ".").map { Int($0) }
+            guard parts.count == 3, let major = parts[0], let minor = parts[1], let patch = parts[2] else { return false }
+            return (major, minor, patch) >= (2, 1, 335)
+        }
+    }
 
     public struct Unreadable: Error, CustomStringConvertible {
         public var description: String { "Claude Code's settings.json isn't a JSON object Ledge can read" }
@@ -29,16 +39,27 @@ public enum ClaudeHooks {
     }
 
     /// The settings with Ledge's hooks, replacing any it added before.
-    public static func connect(_ data: Data?, command: String) throws -> Data {
+    public static func connect(_ data: Data?, command: String, interrupt: Bool) throws -> Data {
         var settings = try without(object(data))
         var hooks = settings["hooks"] as? [String: Any] ?? [:]
-        for event in events {
+        for event in events where interrupt || event.name != "Interrupt" {
             var entry: [String: Any] = ["hooks": [["type": "command", "command": command, "timeout": 5]]]
             if event.matcher { entry["matcher"] = "*" }
             hooks[event.name] = (hooks[event.name] as? [Any] ?? []) + [entry]
         }
         settings["hooks"] = hooks
         return try serialize(settings)
+    }
+
+    /// The settings with the hooks this version listens to, or nil when they're there already or it isn't connected.
+    public static func refreshed(_ data: Data?, interrupt: Bool) throws -> Data? {
+        guard isConnected(data), let data else { return nil }
+        let hooks = try object(data)["hooks"] as? [String: Any] ?? [:]
+        let ours = hooks.compactMapValues { ($0 as? [Any])?.first(where: isOurs) as? [String: Any] }
+        let wanted = Set(events.map(\.name)).subtracting(interrupt ? [] : ["Interrupt"])
+        let command = (ours.values.first?["hooks"] as? [[String: Any]])?.first?["command"] as? String
+        guard Set(ours.keys) != wanted, let command else { return nil }
+        return try connect(data, command: command, interrupt: interrupt)
     }
 
     /// The settings without Ledge's hooks.

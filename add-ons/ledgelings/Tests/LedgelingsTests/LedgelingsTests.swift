@@ -46,11 +46,43 @@ private let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
     #expect(claude.work(at: start) == .working(.init(text: "Editing ContentView.swift", symbol: "pencil")))
     _ = send("PermissionRequest", ["tool_name": "Bash"], after: 2)
     _ = send("UserPromptSubmit", session: "b", after: 3)
-    #expect(claude.work(at: start) == .asking, "one that needs you comes before one at work")
+    #expect(claude.work(at: start) == .asking(nil), "one that needs you comes before one at work")
     #expect(send("Stop", after: 4))
     #expect(claude.work(at: start) == .working(nil))
     #expect(claude.work(at: start.addingTimeInterval(3600)) == .idle, "a session that went quiet is over")
     #expect(!send("Stop", session: "never seen"))
+}
+
+@Test func itSaysWhichSessionNeedsYouUntilItDoesnt() {
+    var claude = ClaudeWatch()
+    func send(_ name: String, _ session: String, tool: String = "Bash", after: Double) -> Bool {
+        claude.apply(["session_id": session, "hook_event_name": name, "tool_name": tool, "cwd": "/Users/x/\(session)"], at: start.addingTimeInterval(after))
+    }
+    _ = send("PermissionRequest", "droplet", after: 0)
+    _ = send("PreToolUse", "website", tool: "AskUserQuestion", after: 1)
+    #expect(claude.work(at: start) == .asking("website"))
+    #expect(!send("Interrupt", "website", after: 2), "Escape isn't a finished turn, so no star")
+    #expect(claude.work(at: start) == .asking("droplet"), "the other one still waits")
+    _ = send("PostToolUseFailure", "droplet", after: 3)
+    #expect(claude.work(at: start) == .working(nil), "allowed, and then it failed")
+    #expect(ClaudeWatch.Work.needsYou(in: "droplet") == "Claude needs you in droplet" && ClaudeWatch.Work.needsYou(in: nil) == "Claude needs you")
+}
+
+@Test func anEarlierConnectionGetsTheNewHooksOnce() throws {
+    let command = ClaudeHooks.command(socket: "/a/hooks.sock")
+    let old = try ClaudeHooks.connect(Data(#"{"model":"opus"}"#.utf8), command: command, interrupt: false)
+    #expect(try ClaudeHooks.refreshed(old, interrupt: false) == nil)
+    let new = try #require(try ClaudeHooks.refreshed(old, interrupt: true))
+    #expect(try new == ClaudeHooks.connect(old, command: command, interrupt: true) && ClaudeHooks.refreshed(new, interrupt: true) == nil)
+    #expect(String(decoding: new, as: UTF8.self).contains("Interrupt") && !String(decoding: old, as: UTF8.self).contains("Interrupt"))
+    #expect(try ClaudeHooks.refreshed(Data("{}".utf8), interrupt: true) == nil, "not connected stays that way")
+}
+
+@Test func onlyAClaudeCodeThatKnowsInterruptIsAskedForIt() {
+    #expect(ClaudeHooks.knowsInterrupt("/Users/x/.local/share/claude/versions/2.1.351"))
+    #expect(ClaudeHooks.knowsInterrupt("/opt/homebrew/Caskroom/claude-code/2.2.0/claude"))
+    #expect(!ClaudeHooks.knowsInterrupt("/Users/x/.local/share/claude/versions/2.1.334"))
+    #expect(!ClaudeHooks.knowsInterrupt("/usr/local/lib/node_modules/@anthropic-ai/claude-code/cli.js"))
 }
 
 @Test func commandsShowNoSecrets() {
@@ -177,7 +209,7 @@ private func isDark(_ colour: UInt32) -> Bool { (colour >> 16 & 255) + (colour >
     }
     #expect(act(asked: .leap, .working(nil)) == .leap)
     #expect(act(.working(nil), napping: true) == .work)
-    #expect(act(.asking, napping: true, wandering: true) == .sit)
+    #expect(act(.asking(nil), napping: true, wandering: true) == .sit)
     #expect(act(napping: true, wandering: true) == .sleep)
     #expect(act(wandering: true) == .walk)
     #expect(act(asked: .leap, still: true) == .sit && act(wandering: true, still: true) == .sit)
@@ -186,9 +218,9 @@ private func isDark(_ colour: UInt32) -> Bool { (colour >> 16 & 255) + (colour >
 @Test func connectingLeavesTheAgentsAddOnsHooksAlone() throws {
     let agents = #"{"model":"opus","hooks":{"Stop":[{"hooks":[{"type":"command","command":"nc x # ledge-agents"}]}]}}"#
     let command = ClaudeHooks.command(socket: "/a b/hooks.sock")
-    let on = try ClaudeHooks.connect(Data(agents.utf8), command: command)
+    let on = try ClaudeHooks.connect(Data(agents.utf8), command: command, interrupt: true)
     #expect(ClaudeHooks.isConnected(on) && !ClaudeHooks.isConnected(Data(agents.utf8)))
-    #expect(try ClaudeHooks.connect(on, command: command) == on, "connecting twice adds nothing")
+    #expect(try ClaudeHooks.connect(on, command: command, interrupt: true) == on, "connecting twice adds nothing")
     // The Agents add-on finds its own by the end of the command, so neither may end like the other.
     #expect(!command.hasSuffix("# ledge-agents"))
     let off = try JSONSerialization.jsonObject(with: ClaudeHooks.disconnect(on)) as? NSDictionary
@@ -196,7 +228,7 @@ private func isDark(_ colour: UInt32) -> Bool { (colour >> 16 & 255) + (colour >
 }
 
 @Test func aSettingsFileItCantReadIsLeftAlone() {
-    #expect(throws: ClaudeHooks.Unreadable.self) { try ClaudeHooks.connect(Data("not json".utf8), command: "x") }
+    #expect(throws: ClaudeHooks.Unreadable.self) { try ClaudeHooks.connect(Data("not json".utf8), command: "x", interrupt: true) }
 }
 
 @Test(arguments: Companion.allCases) func everySoundIsShortCleanAndItsOwn(companion: Companion) {

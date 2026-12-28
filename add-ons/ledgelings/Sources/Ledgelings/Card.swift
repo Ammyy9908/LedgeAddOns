@@ -141,7 +141,7 @@ struct CardView: View {
         guard pet.connected else { return "Connect Claude Code in Ledge's Settings and \(pet.name) works along." }
         return switch pet.claudeIsAt {
         case .idle: "Claude is resting."
-        case .asking: "Claude needs you."
+        case .asking(let folder): ClaudeWatch.Work.needsYou(in: folder) + "."
         case .working(let step): step.map { "Claude: \($0.text)" } ?? "Claude is on it."
         }
     }

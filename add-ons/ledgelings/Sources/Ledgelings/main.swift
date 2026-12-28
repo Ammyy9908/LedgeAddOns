@@ -47,6 +47,7 @@ enum Ledgelings {
                 do { try await LedgeHost.set(saved, forKey: "pets") } catch { AddOnSession.log("Not saved: \(error)", level: .error) }
             }
         }
+        refreshHooks()
         Pet.shared.start(saved, connected: ClaudeHooks.isConnected(try? Data(contentsOf: claudeSettings)))
     }
 
@@ -61,6 +62,26 @@ enum Ledgelings {
         return !Pet.shared.connected
     }
 
+    /// Someone who connected an earlier version gets the hooks this one listens to.
+    private static func refreshHooks() {
+        guard let old = try? Data(contentsOf: claudeSettings) else { return }
+        do {
+            if let new = try ClaudeHooks.refreshed(old, interrupt: claudeKnowsInterrupt) { try write(new, over: old) }
+        } catch { AddOnSession.log("Hooks not refreshed: \(error)", level: .error) }
+    }
+
+    private static func write(_ new: Data, over old: Data?) throws {
+        // Its own backup: the Agents add-on keeps one too.
+        if let old { try old.write(to: claudeSettings.appendingPathExtension("ledgelings-backup"), options: .atomic) }
+        try new.write(to: claudeSettings, options: .atomic)
+    }
+
+    private static var claudeKnowsInterrupt: Bool {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return [home.appendingPathComponent(".local/bin/claude"), URL(fileURLWithPath: "/opt/homebrew/bin/claude"), URL(fileURLWithPath: "/usr/local/bin/claude")]
+            .contains { ClaudeHooks.knowsInterrupt($0.resolvingSymlinksInPath().path) }
+    }
+
     private static func setConnected(_ on: Bool) {
         let url = claudeSettings
         do {
@@ -68,14 +89,12 @@ enum Ledgelings {
             let new: Data
             if on {
                 guard let socketPath else { return }
-                new = try ClaudeHooks.connect(old, command: ClaudeHooks.command(socket: socketPath))
+                new = try ClaudeHooks.connect(old, command: ClaudeHooks.command(socket: socketPath), interrupt: claudeKnowsInterrupt)
             } else {
                 new = try ClaudeHooks.disconnect(old)
             }
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            // Its own backup: the Agents add-on keeps one too.
-            if let old { try old.write(to: url.appendingPathExtension("ledgelings-backup"), options: .atomic) }
-            try new.write(to: url, options: .atomic)
+            try write(new, over: old)
             problem = nil
         } catch {
             problem = error is ClaudeHooks.Unreadable ? "Ledge can't read ~/.claude/settings.json" : "Ledge couldn't change ~/.claude/settings.json"
