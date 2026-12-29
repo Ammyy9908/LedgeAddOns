@@ -2,6 +2,11 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.4.2
+
+- Sessions waiting for you come first in the list and on the Home widget, the longest wait on top.
+- A session waiting for you stays for 4 hours. It used to go after 30 quiet minutes, like any other.
+
 ## 0.4.1
 
 - Store build signed with Developer ID and notarized.

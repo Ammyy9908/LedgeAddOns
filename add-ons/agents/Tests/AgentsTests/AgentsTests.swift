@@ -110,8 +110,25 @@ private func json(_ data: Data) throws -> [String: Any] {
     board.apply(["session_id": "old", "cwd": "/a", "hook_event_name": "Stop"], at: Date(timeIntervalSinceNow: -3600))
     board.apply(["session_id": "new", "cwd": "/", "hook_event_name": "UserPromptSubmit"])
     #expect(board.sessions["new"]?.folder == "Claude Code")
-    board.forget(quietSince: Date(timeIntervalSinceNow: -1800))
+    board.forget(quietSince: Date(timeIntervalSinceNow: -1800), waitingSince: Date(timeIntervalSinceNow: -14_400))
     #expect(Array(board.sessions.keys) == ["new"])
+}
+
+@Test func sessionsWaitingForThePersonComeFirstAndStayLonger() {
+    var board = SessionBoard()
+    func hook(_ id: String, _ event: [String: Any], minutesAgo: Double) {
+        board.apply(event.merging(["session_id": id, "cwd": "/\(id)"]) { $1 }, at: Date(timeIntervalSinceNow: -minutesAgo * 60))
+    }
+    let idle = ["hook_event_name": "Notification", "notification_type": "idle_prompt"]
+    hook("abandoned", idle, minutesAgo: 300)
+    hook("forgotten", idle, minutesAgo: 90)
+    hook("finished", ["hook_event_name": "Stop"], minutesAgo: 40)
+    hook("asking", ["hook_event_name": "PermissionRequest", "tool_name": "Bash"], minutesAgo: 10)
+    hook("older", ["hook_event_name": "UserPromptSubmit"], minutesAgo: 5)
+    hook("latest", ["hook_event_name": "UserPromptSubmit"], minutesAgo: 0)
+    board.forget(quietSince: Date(timeIntervalSinceNow: -1800), waitingSince: Date(timeIntervalSinceNow: -14_400))
+    #expect(board.waitingFirst.map(\.id) == ["forgotten", "asking", "latest", "older"])
+    #expect(board.sorted.first?.id == "latest")
 }
 
 @Test func theBoardSurvivesASaveAndLoad() throws {

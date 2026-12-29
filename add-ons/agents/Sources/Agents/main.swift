@@ -98,7 +98,7 @@ actor Agents {
     }
 
     private func tick() {
-        board.forget(quietSince: Date().addingTimeInterval(-30 * 60))
+        board.forget(quietSince: Date().addingTimeInterval(-30 * 60), waitingSince: Date().addingTimeInterval(-4 * 3600))
         if let focused, board.sessions[focused] == nil { self.focused = nil }
         // The person may have edited the file themselves.
         readSettings()
@@ -296,9 +296,9 @@ actor Agents {
         AddOnSession.show(widgets: [widget()])
     }
 
-    /// Home's widget, and the add-on's tile on the iPhone: the latest sessions and what each is doing.
+    /// Home's widget, and the add-on's tile on the iPhone: the sessions waiting for you, then the latest, and what each is doing.
     private func widget() -> Widget {
-        let rows: [WidgetNode] = board.sorted.prefix(3).map { session in
+        let rows: [WidgetNode] = board.waitingFirst.prefix(3).map { session in
             .vstack(spacing: 2, children: [
                 .hstack(spacing: 6, children: [.text(session.folder, style: .body), .spacer,
                                                .text(Self.status(session.state), style: .caption)]),
@@ -371,7 +371,7 @@ actor Agents {
         if showingUsage { return usageScreen() }
         if showingAll {
             return PageScreen("all", depth: 1, title: "Sessions", back: true, content: .list(id: "sessions", rows:
-                board.sorted.prefix(Surface.maximumListRows).map { session in
+                board.waitingFirst.prefix(Surface.maximumListRows).map { session in
                     ListRow(String(session.id.prefix(64)), title: String(session.folder.prefix(60)),
                             subtitle: String(session.step.prefix(80)),
                             detail: session.added + session.removed > 0 ? "+\(session.added) −\(session.removed)" : nil,
