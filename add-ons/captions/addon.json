@@ -1,0 +1,26 @@
+{
+    "id": "captions",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Captions",
+    "summary": "Read what your Mac is playing, in your language",
+    "description": "Turn it on and whatever your Mac plays gets captions under the notch: a video, a lecture, a call. Pick the language being spoken, and one to translate into if you like. Point at the captions for the lines you missed. Ledge listens and makes the text on this Mac; nothing is saved, and the add-on never gets the sound or the words. Languages your Mac doesn't have yet come from Apple the first time.",
+    "author": "Sumit",
+    "capabilities": [
+        "captions"
+    ],
+    "surfaces": [
+        "notch-page",
+        "widget",
+        "shortcut",
+        "settings-page"
+    ],
+    "kit": {
+        "minAPI": "0.41.0"
+    },
+    "minMacOS": "26.0",
+    "executable": "Captions",
+    "icon": "Assets/Icon.png",
+    "category": "Productivity",
+    "keywords": ["captions", "subtitles", "translate", "live", "video", "call", "accessibility", "hearing", "language"]
+}
