@@ -58,3 +58,10 @@ import Testing
     // A device not on the list connecting changes nothing.
     #expect(Preferred.switchTo(ranking: ranking, connected: ["speakers", "tv"], appeared: ["tv"], current: "tv") == nil)
 }
+
+@Test func aPlayingAppGetsOneOutputPicker() {
+    let rows = Rows(ids: ["com.google.Chrome", "com.spotify.client"], playing: ["com.google.Chrome"], levels: [1, 0.5])
+    // Chrome has a row, plays and has its own output; Music has only its own output.
+    #expect(rows.withOutputs(["com.google.Chrome", "com.apple.Music"])
+        == ["com.google.Chrome", "com.spotify.client", "com.apple.Music"])
+}

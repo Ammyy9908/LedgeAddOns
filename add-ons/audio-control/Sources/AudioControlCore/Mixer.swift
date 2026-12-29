@@ -49,6 +49,26 @@ public enum Mixer {
     }
 }
 
+/// The app rows last drawn, compared to see whether the surfaces need drawing again.
+public struct Rows: Equatable, Sendable {
+    /// Every row's app, once each, in order.
+    public let ids: [String]
+    /// The rows playing now, which the widget lists.
+    public let playing: [String]
+    public let levels: [Double]
+
+    public init(ids: [String], playing: [String], levels: [Double]) {
+        self.ids = ids
+        self.playing = playing
+        self.levels = levels
+    }
+
+    /// The apps that get an output picker: each one with a row, then any with its own output that has no row.
+    public func withOutputs(_ routed: some Sequence<String>) -> [String] {
+        ids + routed.filter { !ids.contains($0) }.sorted()
+    }
+}
+
 /// Which output to switch to when devices come and go.
 public enum Preferred {
     /// When a device on the person's list connects, the best one that's connected, unless the Mac already plays to
