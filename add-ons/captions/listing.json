@@ -1,0 +1,12 @@
+{
+  "developer": "Sumit",
+  "category": "Productivity",
+  "availability": "Free · needs Ledge 1.11.0 or later · macOS 26 or later",
+  "description": "Captions puts what your Mac is playing under the notch as text: a video, a lecture, a call. It stays up over full-screen video. Pick the language being spoken and, if you like, one to translate into, with the original as a small line above. Point at the captions for the lines you missed and to stop them. Start it from its page, its widget or a shortcut; it never starts by itself. Ledge listens and makes the text on this Mac. The microphone isn't used, neither the sound nor the words are saved, and the add-on never gets them. Your Mac gets languages it doesn't have from Apple the first time. Captions can't tell which language is spoken or who is speaking, and accents, several voices at once or poor sound make more mistakes. They cover calls too, and some places have rules about tools like this.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Captions.png",
+    "Store/LookBack.png",
+    "Store/Page.png"
+  ]
+}
