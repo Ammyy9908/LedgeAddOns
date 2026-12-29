@@ -31,6 +31,9 @@ public struct AgentSession: Equatable, Sendable, Codable {
     public var prompt: String?
     /// What the agent last said: its reply, or its words between tools.
     public var message: String?
+
+    /// It can't go on until the person answers or writes.
+    public var needsPerson: Bool { state == .asking || state == .waiting }
 }
 
 public struct Step: Equatable, Sendable, Codable {
@@ -61,6 +64,11 @@ public struct SessionBoard: Sendable, Codable {
 
     /// Most recently active first.
     public var sorted: [AgentSession] { sessions.values.sorted { $0.updated > $1.updated } }
+
+    /// The ones that need the person first, the longest wait on top, then the rest, most recently active first.
+    public var waitingFirst: [AgentSession] {
+        sorted.filter(\.needsPerson).reversed() + sorted.filter { !$0.needsPerson }
+    }
 
     /// Applies one hook event, as Claude Code sends it. Returns the session it was about, if any.
     @discardableResult
@@ -156,9 +164,10 @@ public struct SessionBoard: Sendable, Codable {
     /// Forgets one session.
     public mutating func remove(_ id: String) { sessions[id] = nil }
 
-    /// Forgets sessions that went quiet, such as ones whose terminal closed without a SessionEnd.
-    public mutating func forget(quietSince date: Date) {
-        sessions = sessions.filter { $0.value.updated >= date }
+    /// Forgets sessions that went quiet, such as ones whose terminal closed without a SessionEnd. One waiting for the
+    /// person is quiet because of them, so it stays longer.
+    public mutating func forget(quietSince date: Date, waitingSince: Date) {
+        sessions = sessions.filter { $0.value.updated >= ($0.value.needsPerson ? waitingSince : date) }
     }
 
     static let keptSteps = 20
