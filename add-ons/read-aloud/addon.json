@@ -1,0 +1,28 @@
+{
+    "id": "read-aloud",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Read Aloud",
+    "summary": "Files and articles, read to you",
+    "description": "Send a PDF, a Word file or a link and your Mac reads it to you while you do something else. The time left sits beside the notch, and the page shows the sentence being read. Queue up to 20 texts; each keeps its place. English gets a natural voice after a one-time download, and other languages use a voice your Mac has. The voice is made on this Mac.",
+    "author": "Sumit",
+    "capabilities": [
+        "speech",
+        "shared-files"
+    ],
+    "surfaces": [
+        "notch-page",
+        "share-target",
+        "widget",
+        "activity",
+        "settings-page"
+    ],
+    "kit": {
+        "minAPI": "0.40.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "ReadAloud",
+    "icon": "Assets/Icon.png",
+    "category": "Productivity",
+    "keywords": ["read", "listen", "voice", "text to speech", "article", "pdf", "word"]
+}
