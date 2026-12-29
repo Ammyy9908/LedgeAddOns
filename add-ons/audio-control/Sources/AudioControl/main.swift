@@ -35,9 +35,9 @@ actor AudioControl {
     private var apps: [String: AudioApp] = [:]
     private var taps: [String: AppTap] = [:]
     private var icons: [String: Data] = [:]
-    /// The rows the widget shows, so it's sent again only when they change: sending it while a slider moves would
-    /// rebuild the slider under the pointer.
-    private var shown: [String]?
+    /// The rows as last sent, so surfaces are sent again only when they change: sending one while a slider moves would
+    /// rebuild the slider under the pointer. Nil sends them again.
+    private var shown: Rows?
     private var problem: String?
     private var ticker: Task<Void, Never>?
 
@@ -165,10 +165,10 @@ actor AudioControl {
             .prefix(Self.maximumRows).map(\.id)
         let playing = rows.filter { apps[$0]?.playing == true }
         // The widget lists only playing apps, so an app starting or stopping redraws it too; the levels are in the
-        // key so a change made on one surface (the notch, the iPhone) reaches the others.
-        let key = rows + ["|"] + playing + ["|"] + rows.map { String(level($0)) }
-        guard key != shown else { return }
-        shown = key
+        // comparison so a change made on one surface (the notch, the iPhone) reaches the others.
+        let current = Rows(ids: rows, playing: playing, levels: rows.map(level))
+        guard current != shown else { return }
+        shown = current
         AddOnSession.show(settingsPage())
         let sliders = self.sliders(rows)
         let mics = PageAction("mics", symbol: micsMuted ? "mic.slash.fill" : "mic.fill",
@@ -308,7 +308,7 @@ actor AudioControl {
 
     /// A picker for each app with a row, and for any app sent elsewhere that isn't playing now.
     private func outputRows() -> [SettingsRow] {
-        let ids = (shown ?? []) + routes.keys.filter { !(shown ?? []).contains($0) }.sorted()
+        let ids = (shown ?? Rows(ids: [], playing: [], levels: [])).withOutputs(routes.keys)
         guard !ids.isEmpty else { return [.note("none", "Apps show here when they play sound")] }
         return ids.prefix(12).map { id in
             .picker("route:\(id)", apps[id]?.name ?? id, options: [.init("", "Mac's output")] + outputOptions(),

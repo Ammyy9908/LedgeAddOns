@@ -2,6 +2,11 @@
 
 Newest version first. Every new `version` in addon.json needs an entry here.
 
+## 0.1.3
+
+- The settings page keeps up again: Output per app lists each app once, where a playing app listed twice made Ledge
+  refuse the page.
+
 ## 0.1.2
 
 - Store build signed with Developer ID and notarized.
