@@ -1,0 +1,12 @@
+{
+  "developer": "Sumit",
+  "category": "Productivity",
+  "availability": "Free · needs Ledge 1.10.0 or later · macOS 14 or later",
+  "description": "Read Aloud reads files and articles to you while you do something else. Pick Send with Read Aloud on a file in the shelf, drop one on the page, or paste a link or some text. It takes PDF, Word, RTF, text and Markdown files. The time left and the title sit beside the notch, and the page shows the sentence being read, with buttons to go back, pause and skip, at 0.8 to 2 times the speed. Queue up to 20 texts: each keeps its place, also after a restart. English gets a natural voice after a one-time download of about 173 MB, on Apple silicon with macOS 15. Until then, and for other languages, it uses the voices your Mac has. It pauses when a microphone comes on or your headphones go away, and pauses your music while it reads. The voice is made on this Mac and your texts stay on it; a link is fetched from its own site. It can't read scanned PDFs, ebooks, or pages that need you to sign in.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Reading.png",
+    "Store/Queue.png",
+    "Store/Notch.png"
+  ]
+}
