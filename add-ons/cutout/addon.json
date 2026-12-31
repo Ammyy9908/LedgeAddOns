@@ -1,0 +1,27 @@
+{
+    "id": "cutout",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Cutout",
+    "summary": "Capture a button, an area, a window or the screen",
+    "description": "Capture one element, an area, a window or the whole screen, each on its own keyboard shortcut or from the widget. The screen pauses while you pick, so menus and tooltips stay put. The picture lands in a corner, ready to copy, save, drag into an app or put on Ledge's shelf. Edit it with arrows, shapes, text and numbered steps, blur or cover what's private, crop, and put it on a gradient or your wallpaper. Scroll a long page and get it as one tall picture. A toolbar adds exact sizes, a timer, copying text from the screen and picking a colour, and any capture can be pinned on top of other windows. Everything stays on this Mac. Needs Screen Recording, and Accessibility to find single elements.",
+    "author": "Sumit",
+    "capabilities": [
+        "clipboard-write",
+        "shelf-add"
+    ],
+    "surfaces": [
+        "widget",
+        "settings-page",
+        "shortcut",
+        "activity"
+    ],
+    "kit": {
+        "minAPI": "0.27.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "Cutout",
+    "icon": "Assets/Icon.png",
+    "category": "Capture",
+    "keywords": ["screenshot", "screen", "capture", "grab", "element", "area", "window", "picture", "scrolling", "colour picker", "color picker", "text"]
+}

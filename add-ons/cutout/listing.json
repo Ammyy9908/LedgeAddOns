@@ -1,0 +1,12 @@
+{
+  "developer": "Sumit",
+  "category": "Capture",
+  "availability": "Free · needs a Ledge with LedgeKit 0.27 · macOS 14 or later",
+  "description": "Cutout captures just the part of the screen you want: one button or card, an area, a window or the whole screen. Each has its own keyboard shortcut, and the widget has all four. The screen pauses while you pick, so an open menu or tooltip stays put. The picture waits in a corner of the screen, ready to copy, save, drag into another app, put on Ledge's shelf or pin on top of your windows. Edit it with arrows, shapes, a pen, a highlighter, text and numbered steps; blur, pixelate or cover what's private; crop it; and put it on a gradient, a colour or your wallpaper, with looks you can save and use again. Use a solid cover for passwords, because blurred text can sometimes be worked out. The toolbar on the paused screen also types an exact size, waits 3, 5 or 10 seconds, copies the text in an area, picks a colour, and captures a long page while you scroll down it. You do the scrolling, at a steady pace, and a page stops at 30,000 pixels tall. Cutout needs Screen Recording from macOS, and Accessibility to find single elements; without Accessibility it captures the window instead. macOS lists both as Ledge. It never uses the network, and pictures stay on this Mac.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Picking.png",
+    "Store/Editor.png"
+  ],
+  "motionDemo": "Store/Demo.mp4"
+}
