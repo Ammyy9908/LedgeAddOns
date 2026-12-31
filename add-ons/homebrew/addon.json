@@ -1,0 +1,28 @@
+{
+    "id": "homebrew",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Homebrew",
+    "summary": "Updates for the Homebrew tools you chose",
+    "description": "See which of your Homebrew tools and apps have updates, with the libraries they pull in kept to one line. Homebrew checks its package list once a day, once a week or only when you ask. Update one tool or everything from the notch, with the progress beside it, or copy the command and run it yourself. If you turn it on, tools with known security problems come first. Apps are listed with their command, since updating one can ask for your password.",
+    "author": "Sumit",
+    "capabilities": [
+        "clipboard-write",
+        "notch-control",
+        "terminal"
+    ],
+    "surfaces": [
+        "notch-page",
+        "widget",
+        "settings-page",
+        "activity"
+    ],
+    "kit": {
+        "minAPI": "0.27.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "Homebrew",
+    "icon": "Assets/Icon.png",
+    "category": "System",
+    "keywords": ["homebrew", "brew", "updates", "packages", "formulae", "casks", "terminal", "outdated"]
+}
