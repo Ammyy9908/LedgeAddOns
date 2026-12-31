@@ -26,10 +26,17 @@ struct BackdropPanel: View {
             VStack(alignment: .leading, spacing: 14) {
                 Button("No background") { model.stand(on: nil) }.disabled(model.drawing.backdrop == nil)
                 LazyVGrid(columns: columns, spacing: 8) { ForEach(Self.fills, id: \.self, content: swatch) }
-                HStack(spacing: 8) {
-                    wide("Wallpaper", .wallpaper)
-                    wide("Blurred", .blurredWallpaper)
+                Text("Wallpapers").font(.headline)
+                LazyVGrid(columns: columns, spacing: 8) {
+                    ForEach(photos, id: \.self) { swatch(.photo($0, blurred: blurred)) }
+                    Button { Photos.choose { model.fill(.photo($0, blurred: blurred)) } } label: {
+                        Image(systemName: "plus").frame(maxWidth: .infinity).frame(height: 32).modifier(Chosen(on: false))
+                    }
+                    .buttonStyle(.plain).help("Choose a picture…").accessibilityLabel("Choose a picture")
                 }
+                Toggle("Blur the wallpaper", isOn: Binding(get: { blurred }, set: { on in
+                    if let photo { model.fill(.photo(photo, blurred: on)) }
+                })).disabled(photo == nil)
                 if let backdrop = model.drawing.backdrop {
                     slider("Padding", \.padding, 0...200, backdrop)
                     slider("Corners", \.corners, 0...60, backdrop)
@@ -52,18 +59,18 @@ struct BackdropPanel: View {
         .frame(width: 230)
     }
 
+    private var photo: String? { model.drawing.backdrop?.fill.photo }
+    private var blurred: Bool { model.drawing.backdrop?.fill.isBlurred == true }
+    /// The desktop's, macOS's, and one of the person's own while it's in use.
+    private var photos: [String] {
+        let known = [""] + Photos.builtIn
+        return known + [photo].compactMap { $0 }.filter { !known.contains($0) }
+    }
+
     private func swatch(_ fill: Backdrop.Fill) -> some View {
         let on = model.drawing.backdrop?.fill == fill
         return Button { model.fill(fill) } label: { FillView(fill: fill).frame(height: 32).modifier(Chosen(on: on)) }
             .buttonStyle(.plain).help(fill.title).accessibilityLabel(fill.title).accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private func wide(_ title: String, _ fill: Backdrop.Fill) -> some View {
-        let on = model.drawing.backdrop?.fill == fill
-        return Button { model.fill(fill) } label: {
-            Text(title).font(.callout).frame(maxWidth: .infinity).frame(height: 32).background(.white.opacity(0.1)).modifier(Chosen(on: on))
-        }
-        .buttonStyle(.plain).help(fill.title).accessibilityLabel(fill.title).accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func look(_ look: Backdrop) -> some View {
@@ -107,9 +114,23 @@ private struct FillView: View {
         case .color(let ink): Color(cgColor: ink.color)
         case .gradient(let gradient): LinearGradient(colors: gradient.colors.map { Color(cgColor: $0) }, startPoint: .topLeading, endPoint: .bottomTrailing)
         case .clear: Image(systemName: "circle.slash").frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .wallpaper: Image(systemName: "photo").frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .blurredWallpaper: Image(systemName: "photo.fill").frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .wallpaper: Image(systemName: "desktopcomputer").frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .blurredWallpaper: Image(systemName: "desktopcomputer").blur(radius: 1).frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .picture(let path): Thumbnail(path: path)
+        case .blurredPicture(let path): Thumbnail(path: path).blur(radius: 3)
         }
+    }
+}
+
+private struct Thumbnail: View {
+    let path: String
+    @State private var picture: CGImage?
+
+    var body: some View {
+        Color.white.opacity(0.1)
+            .overlay { if let picture { Image(decorative: picture, scale: 2).resizable().scaledToFill() } }
+            .clipped()
+            .task(id: path) { picture = await Photos.thumbnail(path) }
     }
 }
 
@@ -121,6 +142,10 @@ private extension Backdrop.Fill {
         case .gradient(let gradient): gradient.rawValue.capitalized
         case .wallpaper: "Your wallpaper"
         case .blurredWallpaper: "Your wallpaper, blurred"
+        case .picture(let path): Self.name(path)
+        case .blurredPicture(let path): "\(Self.name(path)), blurred"
         }
     }
+
+    private static func name(_ path: String) -> String { ((path as NSString).lastPathComponent as NSString).deletingPathExtension }
 }

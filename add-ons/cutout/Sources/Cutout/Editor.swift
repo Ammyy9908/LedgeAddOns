@@ -13,7 +13,7 @@ final class Editor: NSObject, NSWindowDelegate {
 
     init(_ drawing: Drawing, on display: CGDirectDisplayID, looks: Looks, copy: @escaping (Drawing) -> Bool, save: @escaping (Drawing) -> Bool) {
         self.display = display
-        model = EditorModel(drawing, copy: copy, save: save) { try? await Screen.wallpaper(display) }
+        model = EditorModel(drawing, copy: copy, save: save) { $0.isEmpty ? try? await Screen.wallpaper(display) : await Photos.full($0) }
         window = EditorWindow(model, looks: looks)
         super.init()
         window.delegate = self
@@ -59,13 +59,15 @@ final class EditorModel: ObservableObject {
     /// "Copied" or "Saved", until the next change.
     @Published var said: String?
     private let copyOut, saveOut: (Drawing) -> Bool
-    private let findWallpaper: () async -> CGImage?
+    private let findPhoto: (String) async -> CGImage?
+    /// Counts choices, so a picture that's slow to open never replaces a later one.
+    private var choices = 0
     var close: () -> Void = {}
     /// Puts what's being typed into the drawing. The canvas has the text field.
     var endText: () -> Void = {}
 
-    init(_ drawing: Drawing, copy: @escaping (Drawing) -> Bool, save: @escaping (Drawing) -> Bool, wallpaper: @escaping () async -> CGImage?) {
-        (self.drawing, copyOut, saveOut, findWallpaper) = (drawing, copy, save, wallpaper)
+    init(_ drawing: Drawing, copy: @escaping (Drawing) -> Bool, save: @escaping (Drawing) -> Bool, photo: @escaping (String) async -> CGImage?) {
+        (self.drawing, copyOut, saveOut, findPhoto) = (drawing, copy, save, photo)
         showsBackdrops = drawing.backdrop != nil
     }
 
@@ -88,10 +90,14 @@ final class EditorModel: ObservableObject {
         endText()
         said = nil
         if tool == .crop { tool = .select }
-        guard backdrop?.needsWallpaper == true, drawing.wallpaper == nil else { return drawing.stand(on: backdrop, continuing: continuing) }
+        choices += 1
+        let choice = choices
+        guard let path = backdrop?.fill.photo, drawing.photos[path] == nil else { return drawing.stand(on: backdrop, continuing: continuing) }
         Task {
-            guard let wallpaper = await findWallpaper() else { return said = "Couldn't get the wallpaper" }
-            drawing.wallpaper = wallpaper
+            let photo = await findPhoto(path)
+            guard choice == choices else { return }
+            guard let photo else { return said = path.isEmpty ? "Couldn't get the wallpaper" : "Couldn't open the picture" }
+            drawing.photos[path] = photo
             drawing.stand(on: backdrop)
         }
     }

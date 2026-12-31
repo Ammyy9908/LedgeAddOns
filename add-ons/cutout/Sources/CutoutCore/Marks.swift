@@ -123,8 +123,8 @@ public struct Drawing {
     public let picture: CGImage
     /// Pixels in a point, so a line is as thick on a Retina capture as on any other.
     public let unit: CGFloat
-    /// What backdrops made of the wallpaper use. Not a change to undo.
-    public var wallpaper: CGImage?
+    /// What backdrops made of pictures use, by `Fill.photo`. Not a change to undo: undo goes back to one of them.
+    public var photos: [String: CGImage] = [:]
     private var now = State(), past: [State] = [], future: [State] = []
 
     public init(_ picture: CGImage, unit: CGFloat) { (self.picture, self.unit) = (picture, max(unit, 1)) }
@@ -133,6 +133,7 @@ public struct Drawing {
     public var marks: [Mark] { now.marks }
     public var crop: CGRect? { now.crop }
     public var backdrop: Backdrop? { now.backdrop }
+    var photo: CGImage? { backdrop?.fill.photo.flatMap { photos[$0] } }
     public var shown: CGRect { crop ?? bounds }
     public var isEdited: Bool { now != State() }
     public func isSame(as other: Drawing) -> Bool { now == other.now }

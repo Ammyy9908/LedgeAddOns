@@ -7,7 +7,8 @@ Capture one element, an area, a window or the whole screen, mark it up and send 
   colour, or capture a page while you scroll. Space hides it, Esc cancels.
 - **Corner:** the picture waits there to be copied, saved, dragged out, put on the shelf, edited or pinned.
 - **Editor:** arrow, line, box, oval, pen, highlighter, text, numbered steps, blur, pixelate, solid cover and crop.
-- **Backgrounds:** gradients, colours or the wallpaper, with padding, corners, shadow, shapes and saved looks.
+- **Backgrounds:** gradients, colours, your wallpaper, the wallpapers macOS keeps on the Mac or any picture, blurred if
+  you like, with padding, corners, shadow, shapes and saved looks.
 
 ## Permissions
 
@@ -18,7 +19,7 @@ macOS counts the add-on as part of Ledge, so it asks for these as Ledge:
 
 ## What it keeps
 
-The settings and saved looks, through Ledge. Pictures are only written to the folder you chose, when you save or put one
+The settings and saved looks, through Ledge. A look with your own picture keeps where the file is, not a copy of it. Pictures are only written to the folder you chose, when you save or put one
 on the shelf, or to the temporary folder when you drag one out. Text is read on the Mac by Apple's Vision. There is no
 network code.
 

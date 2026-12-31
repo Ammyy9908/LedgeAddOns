@@ -24,7 +24,31 @@ public enum Gradient: String, Codable, CaseIterable, Sendable {
 
 /// What a capture stands on.
 public struct Backdrop: Codable, Hashable, Sendable {
-    public enum Fill: Codable, Hashable, Sendable { case clear, color(Ink), gradient(Gradient), wallpaper, blurredWallpaper }
+    public enum Fill: Codable, Hashable, Sendable {
+        case clear, color(Ink), gradient(Gradient), wallpaper, blurredWallpaper
+        /// A picture file, by its path.
+        case picture(String), blurredPicture(String)
+
+        /// The picture it's made of: a path, or empty for the wallpaper on the desktop.
+        public var photo: String? {
+            switch self {
+            case .wallpaper, .blurredWallpaper: ""
+            case .picture(let path), .blurredPicture(let path): path
+            case .clear, .color, .gradient: nil
+            }
+        }
+
+        public var isBlurred: Bool {
+            switch self {
+            case .blurredWallpaper, .blurredPicture: true
+            default: false
+            }
+        }
+
+        public static func photo(_ path: String, blurred: Bool) -> Fill {
+            path.isEmpty ? (blurred ? .blurredWallpaper : .wallpaper) : blurred ? .blurredPicture(path) : .picture(path)
+        }
+    }
 
     public enum Ratio: String, Codable, CaseIterable, Sendable {
         case auto = "Auto", square = "1:1", standard = "4:3", wide = "16:9", portrait = "4:5", tall = "9:16"
@@ -48,8 +72,6 @@ public struct Backdrop: Codable, Hashable, Sendable {
     public var ratio = Ratio.auto
 
     public init(_ fill: Fill) { self.fill = fill }
-
-    public var needsWallpaper: Bool { fill == .wallpaper || fill == .blurredWallpaper }
 
     /// All of the finished picture, around the part of the capture that shows, in the capture's pixels.
     func canvas(around shown: CGRect, unit: CGFloat) -> CGRect {
@@ -89,9 +111,9 @@ extension Painter {
             if let shade = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: gradient.colors as CFArray, locations: nil) {
                 context.drawLinearGradient(shade, start: CGPoint(x: 0, y: all.maxY), end: CGPoint(x: all.maxX, y: 0), options: [])
             }
-        case .wallpaper, .blurredWallpaper:
-            guard var wallpaper = drawing.wallpaper else { break }
-            if backdrop.fill == .blurredWallpaper { wallpaper = blurred(wallpaper) ?? wallpaper }
+        case .wallpaper, .blurredWallpaper, .picture, .blurredPicture:
+            guard var wallpaper = drawing.photo else { break }
+            if backdrop.fill.isBlurred { wallpaper = blurred(wallpaper) ?? wallpaper }
             // Fills the canvas; what doesn't fit is cut evenly.
             let scale = max(all.width / CGFloat(wallpaper.width), all.height / CGFloat(wallpaper.height))
             let size = CGSize(width: CGFloat(wallpaper.width) * scale, height: CGFloat(wallpaper.height) * scale)

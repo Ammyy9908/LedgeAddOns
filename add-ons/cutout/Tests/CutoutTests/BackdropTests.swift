@@ -70,12 +70,23 @@ private func backdrop(_ fill: Backdrop.Fill, padding: CGFloat = 20, corners: CGF
 
 @Test func theWallpaperFillsTheCanvas() {
     var drawing = Drawing(plain(100, 60, .white), unit: 1)
-    drawing.wallpaper = plain(30, 90, .red)
-    for fill in [Backdrop.Fill.wallpaper, .blurredWallpaper] {
+    drawing.photos = ["": plain(30, 90, .red), "/a.heic": plain(90, 30, .red)]
+    for fill in [Backdrop.Fill.wallpaper, .blurredWallpaper, .picture("/a.heic"), .blurredPicture("/a.heic")] {
         drawing.stand(on: backdrop(fill))
         let done = Painter().finish(drawing)!
         for (x, y) in [(0, 0), (139, 0), (0, 99), (139, 99)] { #expect(pixel(done, x, y)[0] > 200 && pixel(done, x, y)[3] == 255) }
     }
+}
+
+@Test func undoBringsBackThePictureBefore() {
+    var drawing = Drawing(plain(100, 60, .white), unit: 1)
+    drawing.photos = ["": plain(30, 30, .red), "/a.heic": plain(30, 30, .blue)]
+    drawing.stand(on: backdrop(.photo("", blurred: false)))
+    drawing.stand(on: backdrop(.photo("/a.heic", blurred: true)))
+    #expect(pixel(Painter().finish(drawing)!, 0, 0)[2] > 200)
+    drawing.undo()
+    let before = pixel(Painter().finish(drawing)!, 0, 0)
+    #expect(before[0] > 200 && before[2] < 150)
 }
 
 @Test func aSlideIsUndoneAtOnce() {
@@ -95,6 +106,6 @@ private func backdrop(_ fill: Backdrop.Fill, padding: CGFloat = 20, corners: CGF
     let odd = try JSONDecoder().decode(Saved.self, from: Data(#"{"copies":false,"saves":true,"folder":"pictures","looks":[{"fill":{"lava":{}}}]}"#.utf8))
     #expect(odd == old)
     var saved = Saved()
-    saved.looks = [backdrop(.gradient(.ember), .wide), backdrop(.color(.white)), backdrop(.blurredWallpaper)]
+    saved.looks = [backdrop(.gradient(.ember), .wide), backdrop(.color(.white)), backdrop(.blurredWallpaper), backdrop(.picture("/a.heic")), backdrop(.blurredPicture("/a.heic"))]
     #expect(try JSONDecoder().decode(Saved.self, from: JSONEncoder().encode(saved)) == saved)
 }

@@ -70,7 +70,7 @@ public final class Painter {
 
     let core = CIContext()
     private var patches: [Patch: CGImage] = [:]
-    private var stood: (backdrop: Backdrop, shown: CGRect, wallpaper: CGImage?, picture: CGImage)?
+    private var stood: (backdrop: Backdrop, shown: CGRect, photo: CGImage?, picture: CGImage)?
 
     public init() {}
 
@@ -107,8 +107,8 @@ public final class Painter {
     /// making the backdrop takes longer than drawing one.
     public func show(_ drawing: Drawing, marks: [Mark], in context: CGContext) {
         guard let backdrop = drawing.backdrop else { return draw(drawing, marks: marks, in: context) }
-        if stood == nil || stood!.backdrop != backdrop || stood!.shown != drawing.shown || stood!.wallpaper !== drawing.wallpaper {
-            stood = drawing.picture.cropping(to: drawing.shown).flatMap { stand($0, drawing, backdrop) }.map { (backdrop, drawing.shown, drawing.wallpaper, $0) }
+        if stood == nil || stood!.backdrop != backdrop || stood!.shown != drawing.shown || stood!.photo !== drawing.photo {
+            stood = drawing.picture.cropping(to: drawing.shown).flatMap { stand($0, drawing, backdrop) }.map { (backdrop, drawing.shown, drawing.photo, $0) }
         }
         if let stood { Self.draw(stood.picture, in: drawing.canvas, context) }
         context.saveGState()
