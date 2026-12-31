@@ -1,0 +1,24 @@
+{
+    "id": "trackpad-edges",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Trackpad Edges",
+    "summary": "Slide along your trackpad's edges to change levels",
+    "description": "Slide one finger along the left edge of your trackpad for volume, the right edge for brightness and the top edge for the keyboard backlight, with a click you can feel at each step. Choose what each edge does, or a key to hold while you slide, and turn it all off from the widget or with a keyboard shortcut. Resting palms, swipes and slides just after typing are ignored. The pointer still moves while you slide. Touches are used as they happen and never kept or sent.",
+    "author": "Sumit",
+    "capabilities": [],
+    "surfaces": [
+        "widget",
+        "settings-page",
+        "shortcut",
+        "activity"
+    ],
+    "kit": {
+        "minAPI": "0.27.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "TrackpadEdges",
+    "icon": "Assets/Icon.png",
+    "category": "System",
+    "keywords": ["trackpad", "edge", "slide", "volume", "brightness", "keyboard", "backlight", "gesture"]
+}
