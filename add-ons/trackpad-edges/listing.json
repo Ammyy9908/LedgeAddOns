@@ -1,0 +1,12 @@
+{
+  "developer": "Sumit",
+  "category": "System",
+  "availability": "Free · needs a trackpad and a Ledge with LedgeKit 0.27 · macOS 14 or later",
+  "description": "Trackpad Edges turns the edges of your trackpad into sliders. Slide one finger along the left edge for volume, the right edge for brightness and the top edge for the keyboard backlight, with a click you can feel at each step, and Ledge shows the level in the notch. Choose what each edge does, or that it does nothing. Swipes, two-finger scrolling and a resting palm are ignored, and so is a slide within a second of typing. The pointer still moves while you slide, because the add-on only listens to the trackpad. If moving the pointer along an edge changes something you didn't mean to, choose a key to hold while you slide. Turn it off and on from the widget or with a keyboard shortcut. It changes the volume of the Mac's sound output, the built-in display's brightness and the built-in keyboard's light; displays and keyboards you plug in keep their own. It needs no permission from macOS. Where your fingers are is used as it happens and never kept or sent. It reads the trackpad through a part of macOS that Apple doesn't document, so a macOS update could stop it working until the add-on is updated.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Widget.png",
+    "Store/Settings.png"
+  ],
+  "motionDemo": "Store/Demo.mp4"
+}
