@@ -1,0 +1,14 @@
+{
+  "developer": "Sumit",
+  "category": "System",
+  "availability": "Free · needs Homebrew and a Ledge with LedgeKit 0.27 · macOS 14 or later",
+  "description": "Homebrew shows which of the tools you installed by name, and which of your apps, have updates, and keeps the libraries they need to one row. The widget counts them; the page lists each with its versions, and updates one or all of them, with a row beside the notch while it works. If an update fails you see what Homebrew said, and if one was cut short, the add-on puts the tool's command back. Apps are listed with a command to copy, since updating one can ask for your password. If you turn on security updates, Homebrew sends the names and versions of your outdated tools to OSV.dev, and the ones with known problems come first and are mentioned beside the notch once. That's off to begin with. It checks every day, every week or only when you ask, by running brew update, which also updates Homebrew itself. It runs brew as you, with your access to this Mac, and never installs or removes anything by itself beyond what an update needs. It needs Homebrew already installed. Made by Ledge, not by Homebrew.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": [
+    "Store/Updates.png",
+    "Store/UpdateAll.png",
+    "Store/Updating.png",
+    "Store/Problem.png"
+  ],
+  "motionDemo": "Store/Demo.mp4"
+}
