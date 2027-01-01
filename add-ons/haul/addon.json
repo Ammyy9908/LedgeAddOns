@@ -1,0 +1,31 @@
+{
+    "id": "haul",
+    "version": "0.1.0",
+    "protocolVersion": 2,
+    "name": "Haul",
+    "summary": "Save videos from links",
+    "description": "Drop a video's link on the notch, pick Video, Best quality or Audio, and the file lands in Downloads and on your shelf. It runs yt-dlp and ffmpeg, which you install with Homebrew. YouTube, copy-protected videos and sites that need you to sign in aren't supported. Only save videos you made, or have permission to keep.",
+    "author": "Sumit",
+    "capabilities": [
+        "shared-links",
+        "shelf-add",
+        "notch-control",
+        "clipboard-write",
+        "terminal"
+    ],
+    "surfaces": [
+        "notch-page",
+        "activity",
+        "widget",
+        "shortcut",
+        "settings-page"
+    ],
+    "kit": {
+        "minAPI": "0.38.0"
+    },
+    "minMacOS": "14.0",
+    "executable": "Haul",
+    "icon": "Assets/Icon.png",
+    "category": "Media",
+    "keywords": ["video", "download", "save", "audio", "yt-dlp", "link", "offline"]
+}

@@ -1,0 +1,9 @@
+{
+  "developer": "Sumit",
+  "category": "Media",
+  "availability": "Free · needs yt-dlp and ffmpeg from Homebrew and a Ledge with LedgeKit 0.38 · macOS 14 or later",
+  "description": "Drop a video's link on the notch, or paste it, and Haul saves the video as an MP4, or only its sound as an M4A. The notch shows how far along it is, more links wait their turn, and finished files go to Downloads, or a folder you choose, and onto the shelf. If Ledge quits partway, Continue picks up where it stopped. Haul runs yt-dlp and ffmpeg, which you install with Homebrew; if either is missing, it gives you the command. It was made by Ledge, not by the yt-dlp project. YouTube isn't supported, and neither are live videos, copy-protected videos or ones that need you to sign in. Other sites may stop working when they change, until yt-dlp is updated. Links go only to the site they're for. Only save videos you made, or have permission to keep.",
+  "feedbackURL": "https://github.com/Ammyy9908/LedgeAddOns/issues/new",
+  "screenshots": ["Store/Choose.png", "Store/Downloading.png", "Store/Activity.png", "Store/Continue.png"],
+  "motionDemo": "Store/Demo.mp4"
+}
