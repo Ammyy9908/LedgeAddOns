@@ -24,7 +24,7 @@ public struct Command: Sendable {
         try process.run()
         let group = process.processIdentifier
 
-        let read = Task { await read(output.fileHandleForReading, line: line) }
+        let read = Task { await Self.read(output.fileHandleForReading, line: line) }
         let readErrors = Task { await Self.read(errors.fileHandleForReading, line: nil) }
         await withTaskCancellationHandler {
             // Unstructured, so cancelling still waits for the program to go.
